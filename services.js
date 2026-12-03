@@ -38,6 +38,20 @@ const SERVICES = {
     makes: "BMW",
     menu: true, // its FEATURES are listed and priced individually on the quote page
   },
+  "idrive-apps": {
+    name: "iDrive Apps",
+    short: "Shift lights, a drag timer, a virtual dyno, a G-meter and live engine data on your iDrive screen. The apps are free and open source; we install and set them up.",
+    page: "idrive-apps.html",
+    price: 250,
+    fixed: true, // one flat price, so no "From" in front of it
+    time: "~1 hr",
+    icon: "apps",
+    img: "card-idrive-apps",
+    checks: [], // no checker on this page: we confirm the car from its VIN
+    vehicles: {},
+    makes: "BMW",
+    cta: "Free quote. We confirm your car and its software version from your VIN before booking.",
+  },
 };
 
 // Equipment some features need. The Coding Menu checker asks about each one,
@@ -170,4 +184,5 @@ const ICONS = {
   window: '<svg viewBox="0 0 24 24"><path d="M5 20V9l7-5h7v16z"/><path d="M5 12h14M12 4v8"/></svg>',
   camera: '<svg viewBox="0 0 24 24"><rect x="3" y="7" width="13" height="11" rx="2"/><path d="m16 11 5-3v9l-5-3"/></svg>',
   chat: '<svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/></svg>',
+  apps: '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M9 21h6M12 17v4"/><rect x="6.5" y="7" width="4" height="3.5" rx=".8"/><rect x="13.5" y="7" width="4" height="3.5" rx=".8"/><path d="M6.5 13.5h11"/></svg>',
 };

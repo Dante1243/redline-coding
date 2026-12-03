@@ -6,7 +6,7 @@
 $ErrorActionPreference = "Stop"
 $site = Split-Path $PSScriptRoot -Parent
 $utf8 = New-Object Text.UTF8Encoding $false
-$pages = "index", "remote-start", "coding-menu", "cars", "enquire", "privacy", "terms"
+$pages = "index", "remote-start", "coding-menu", "idrive-apps", "cars", "enquire", "privacy", "terms"
 
 $browser = @("${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe",
              "$env:ProgramFiles\Google\Chrome\Application\chrome.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1

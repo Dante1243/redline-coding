@@ -116,7 +116,7 @@ function renderChrome() {
     const svcLinks = Object.entries(SERVICES).map(([slug, s]) => `
       <a href="${s.page}"${slug === pageService ? ' aria-current="page"' : ""}>
         <span class="f-icon" aria-hidden="true">${ICONS[s.icon] || ""}</span>
-        <span>${esc(s.name)}<small>From ${money(s.price)} · ${esc(s.time)}</small></span>
+        <span>${esc(s.name)}<small>${s.fixed ? "" : "From "}${money(s.price)} · ${esc(s.time)}</small></span>
       </a>`).join("");
     nav.outerHTML = `
       <div class="mstripe" aria-hidden="true"></div>
@@ -242,7 +242,7 @@ function svcCard(s) {
         <h3>${esc(s.name)}</h3>
         <p>${esc(s.short)}</p>
         ${feats}
-        <p class="svc-meta"><span>From <b>${money(s.price)}</b></span><span>${esc(s.time)}</span></p>
+        <p class="svc-meta"><span>${s.fixed ? "" : "From "}<b>${money(s.price)}</b></span><span>${esc(s.time)}</span></p>
         ${s.addOn ? `<p class="svc-deal">Only ${esc(addOnText(s))}</p>` : ""}
         ${s.menu ? `<p class="svc-deal">${dealsText()}</p>` : ""}
         <span class="svc-more">${s.menu ? "See the full menu" : "Details and eligibility"} <span aria-hidden="true">→</span></span>
@@ -250,12 +250,12 @@ function svcCard(s) {
     </a>`;
 }
 
-function ctaCard() {
+function ctaCard(note = "Free quote, confirmed from your VIN. You only pay once it's working.") {
   return `
     <div class="cta-card">
       <div>
         <h2>Ready when you are.</h2>
-        <p>Free quote, confirmed from your VIN. You only pay once it's working.</p>
+        <p>${esc(note)}</p>
       </div>
       <a class="btn btn-primary" href="enquire.html" data-quote>Get a quote</a>
     </div>`;
@@ -272,7 +272,7 @@ function renderClosing() {
       <p class="muted">Book them together and we'll do everything in the same visit.</p>
       <div class="svc-grid svc-grid-${others.length}">${others.map(svcCard).join("")}</div>
     </section>
-    <section class="wrap section">${ctaCard()}</section>`);
+    <section class="wrap section">${ctaCard(SERVICES[pageService].cta)}</section>`);
 }
 
 // ---- home page service cards ----
@@ -878,7 +878,7 @@ async function submitQuote(e, form, selection) {
 }
 
 // Keep in step with "Last updated" on terms.html, so each quote records which terms were agreed to
-const TERMS_VERSION = "October 2026";
+const TERMS_VERSION = "December 2026";
 
 const ELIGIBILITY_NOTE = "We assess your car's eligibility before anything is booked. You won't be charged for any feature your car already has, or for anything that can't be coded on it. You only pay once it's working.";
 
