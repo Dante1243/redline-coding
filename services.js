@@ -40,9 +40,9 @@ const SERVICES = {
   },
   "idrive-apps": {
     name: "iDrive Apps",
-    short: "Shift lights, a drag timer, a virtual dyno, a G-meter and live engine data on your iDrive screen. The apps are free and open source; we install and set them up.",
+    short: "Waze on your cluster and HUD, shift lights, an E85 blend calculator, a virtual dyno and live engine data on your iDrive. The apps are free and open source; we install and set them up.",
     page: "idrive-apps.html",
-    price: 250,
+    price: 300,
     fixed: true, // one flat price, so no "From" in front of it
     time: "~1 hr",
     icon: "apps",
