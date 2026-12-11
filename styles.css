@@ -765,3 +765,61 @@ h1, h2, .h2 { text-wrap: balance; }
   .cars { padding: 4px 18px; }
   .car-row { grid-template-columns: 1fr; }
 }
+
+/* ---------- home: iDrive Apps spotlight (Waze on the cluster), just under the hero ---------- */
+.spot-wrap { padding-top: 48px; }
+.spotlight {
+  display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: center; gap: 20px 36px;
+  padding: 34px 34px 24px 38px; border-radius: var(--radius); position: relative; overflow: hidden;
+  background:
+    radial-gradient(620px 280px at 100% 0%, rgba(28,155,224,.2), transparent 70%),
+    radial-gradient(420px 220px at 0% 100%, rgba(51,67,147,.18), transparent 70%),
+    var(--ink);
+  color: var(--ink-text); border: 1px solid rgba(255,255,255,.08);
+}
+.spotlight::before {
+  content: ""; position: absolute; top: 0; left: 0; bottom: 0; width: 4px;
+  background: linear-gradient(180deg,
+    var(--m-light) 0 33.34%, var(--m-dark) 33.34% 66.67%, var(--m-red) 66.67% 100%);
+}
+.spot-tag { margin: 0 0 10px; font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--m-light); }
+.spotlight h2 { margin: 0 0 12px; font-size: clamp(26px, 3.2vw, 34px); line-height: 1.12; letter-spacing: -.02em; color: #fff; }
+.spot-text > p { margin: 0 0 16px; font-size: 16px; color: var(--ink-muted); }
+.spot-meta { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 14px !important; }
+.spot-meta b { color: #fff; font-size: 16px; }
+.spot-text .cta-row { margin-top: 22px; }
+.spot-shot { margin: 0; position: relative; }
+.spot-shot img {
+  display: block; width: 100%; height: auto; border-radius: 12px;
+  border: 1px solid rgba(255,255,255,.12); box-shadow: 0 26px 60px -22px rgba(0,0,0,.85);
+}
+.spot-shot figcaption {
+  position: absolute; left: 12px; bottom: 12px; padding: 5px 12px; border-radius: 99px;
+  font-size: 12px; font-weight: 600; color: #fff;
+  background: rgba(14,17,22,.78); border: 1px solid rgba(255,255,255,.14); backdrop-filter: blur(8px);
+}
+.spot-note { grid-column: 1 / -1; margin: 4px 0 0; font-size: 12px; color: #6f7885; }
+@media (max-width: 860px) {
+  .spotlight { grid-template-columns: 1fr; padding: 22px 22px 20px 26px; }
+  .spot-shot { order: -1; }
+}
+@media (max-width: 480px) {
+  .spot-text .cta-row .btn { flex: 1 1 auto; }
+  .spot-shot figcaption { display: none; }
+}
+/* "New" link at the top of the home hero, pointing at the iDrive Apps page */
+.hero-new {
+  display: inline-flex; align-items: center; gap: 10px; margin: 0 0 22px; padding: 5px 14px 5px 5px;
+  border-radius: 99px; font-size: 14px; font-weight: 500; color: var(--ink-text); text-decoration: none;
+  background: rgba(28,155,224,.1); border: 1px solid rgba(28,155,224,.35); transition: border-color .15s, background .15s;
+}
+.hero-new b { padding: 3px 10px; border-radius: 99px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #fff; background: var(--accent); }
+.hero-new:hover { background: rgba(28,155,224,.18); border-color: rgba(28,155,224,.6); }
+/* "New" link at the top of the home hero, pointing at the iDrive Apps page */
+.hero-new {
+  display: inline-flex; align-items: center; gap: 10px; margin: 0 0 22px; padding: 5px 14px 5px 5px;
+  border-radius: 99px; font-size: 14px; font-weight: 500; color: var(--ink-text); text-decoration: none;
+  background: rgba(28,155,224,.1); border: 1px solid rgba(28,155,224,.35); transition: border-color .15s, background .15s;
+}
+.hero-new b { padding: 3px 10px; border-radius: 99px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #fff; background: var(--accent); }
+.hero-new:hover { background: rgba(28,155,224,.18); border-color: rgba(28,155,224,.6); }
