@@ -1123,6 +1123,89 @@ document.addEventListener("mousedown", (e) => {
   if (e.detail > 1 && e.target.closest(".faq summary, .item-more, .item-main")) e.preventDefault();
 });
 
+// ---- tap an app clip or photo to see it full screen; arrows, keys or a swipe go to the next one ----
+function zoomGallery() {
+  const items = [...document.querySelectorAll(".app-shot, a.look, [data-zoom]")];
+  if (!items.length) return;
+  const chevron = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+  const dlg = document.createElement("dialog");
+  dlg.className = "lightbox";
+  dlg.setAttribute("aria-label", "Full-screen view");
+  dlg.innerHTML = '<div class="lightbox-stage"></div>' +
+    `<button type="button" class="lightbox-btn lightbox-close" aria-label="Close">${chevron("M6 6l12 12M18 6L6 18")}</button>` +
+    (items.length > 1
+      ? `<button type="button" class="lightbox-btn lightbox-prev" aria-label="Previous">${chevron("M15 5l-7 7 7 7")}</button>` +
+        `<button type="button" class="lightbox-btn lightbox-next" aria-label="Next">${chevron("M9 5l7 7-7 7")}</button>`
+      : "");
+  document.body.append(dlg);
+  const stage = dlg.querySelector(".lightbox-stage");
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let at = 0;
+
+  function show(i) {
+    at = (i + items.length) % items.length;
+    const el = items[at];
+    const clip = el.querySelector("video");
+    let media;
+    if (clip) {
+      media = document.createElement("video");
+      media.muted = true;
+      media.loop = true;
+      media.playsInline = true;
+      media.poster = clip.poster;
+      media.src = clip.currentSrc || clip.querySelector("source").src;
+      if (still) media.controls = true; else media.autoplay = true;
+      media.setAttribute("aria-label", clip.getAttribute("aria-label") || "");
+    } else {
+      const img = el.querySelector("img");
+      media = new Image();
+      media.src = el.getAttribute("href") || img.currentSrc || img.src;
+      media.alt = img.alt;
+    }
+    media.className = "lightbox-media";
+    stage.replaceChildren(media);
+  }
+  function open(i, e) {
+    e.preventDefault();
+    show(i);
+    if (!dlg.open) dlg.showModal();
+  }
+
+  items.forEach((el, i) => {
+    el.classList.add("zoomable");
+    if (el.tagName !== "A") {
+      const m = el.querySelector("video, img");
+      el.tabIndex = 0;
+      el.setAttribute("role", "button");
+      el.setAttribute("aria-label", "Show full screen: " + ((m && (m.getAttribute("aria-label") || m.alt)) || "picture"));
+    }
+    el.addEventListener("click", (e) => open(i, e));
+    el.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") open(i, e); });
+  });
+
+  dlg.addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (b) {
+      if (b.classList.contains("lightbox-prev")) show(at - 1);
+      else if (b.classList.contains("lightbox-next")) show(at + 1);
+      else dlg.close();
+    } else if (e.target === dlg || e.target === stage) dlg.close(); // a tap beside the picture closes it
+  });
+  dlg.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowLeft") show(at - 1);
+    if (e.key === "ArrowRight") show(at + 1);
+  });
+  let x0 = null;
+  dlg.addEventListener("touchstart", (e) => { x0 = e.touches[0].clientX; }, { passive: true });
+  dlg.addEventListener("touchend", (e) => {
+    if (x0 === null || items.length < 2) return;
+    const dx = e.changedTouches[0].clientX - x0;
+    x0 = null;
+    if (Math.abs(dx) > 50) show(at + (dx < 0 ? 1 : -1));
+  });
+  dlg.addEventListener("close", () => stage.replaceChildren());
+}
+
 renderChrome();
 renderCrumbs();
 renderServiceCards();
@@ -1138,3 +1221,4 @@ liteYouTube();
 updateQuoteLinks();
 revealOnScroll();
 smoothFaq();
+zoomGallery();

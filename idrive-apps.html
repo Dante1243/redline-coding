@@ -39,6 +39,26 @@
   .app-shot { display: block; margin: 0 0 14px; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); background: var(--ink); aspect-ratio: 1280 / 480; }
   .app-shot video, .app-shot img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .apps-credit { margin: 22px 0 0; font-size: 13px; }
+  .looks-block { margin-top: 36px; }
+  .looks-block h3 { margin: 0 0 6px; font-size: 20px; }
+  .looks-block > p { margin: 0 0 18px; max-width: 760px; color: var(--muted); }
+  .look { display: block; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); background: #000; }
+  .look img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .look-wide { margin-bottom: 12px; }
+  .looks-grid { display: grid; gap: 12px; }
+  .looks-hud { grid-template-columns: repeat(3, 1fr); }
+  .looks-hud .look { aspect-ratio: 2 / 1; }
+  .looks-cluster { grid-template-columns: repeat(2, 1fr); }
+  .looks-cluster .look { aspect-ratio: 8 / 3; }
+  .looks-cluster .look img { object-fit: contain; }
+  .store-block { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 28px; align-items: center; margin-top: 36px; }
+  .store-block h3 { margin: 0 0 6px; font-size: 20px; }
+  .store-block p { margin: 0; color: var(--muted); }
+  @media (max-width: 760px) {
+    .looks-hud { grid-template-columns: repeat(2, 1fr); }
+    .looks-cluster, .store-block { grid-template-columns: 1fr; }
+    .store-block { gap: 14px; }
+  }
 </style>
 </head>
 <body data-service="idrive-apps">
@@ -91,9 +111,10 @@
   <div class="wrap">
     <p class="eyebrow">BMW iDrive 7 apps · Perth</p>
     <h1>New apps on your iDrive screen.</h1>
-    <p class="lede">Waze on your cluster and head-up display, shift lights, an E85 blend calculator, a virtual dyno and live engine data, running on your BMW's own screens with its own controls. The apps are <strong>free and open source</strong>, made by the BMW community. You're paying us for the install and setup, not the apps.</p>
+    <p class="lede">Waze on your cluster and head-up display, custom HUD and cluster layouts, shift lights, an E85 blend calculator, a virtual dyno and live engine data, running on your BMW's own screens with its own controls. The apps are <strong>free and open source</strong>, made by the BMW community. You're paying us for the install and setup, not the apps.</p>
     <div class="cta-row">
       <a class="btn btn-primary" href="#apps">See the apps</a>
+      <a class="btn btn-ghost" href="#looks">Custom HUDs and clusters</a>
       <a class="btn btn-ghost" href="enquire.html?pick=idrive-apps" data-quote>Get a quote</a>
     </div>
     <dl class="facts">
@@ -110,7 +131,7 @@
 
   <section class="wrap section" id="apps">
     <h2 class="h2">The apps</h2>
-    <p class="muted">Pick the ones you want.</p>
+    <p class="muted">Pick the ones you want. Tap a clip to see it full screen.</p>
     <div class="features">
       <article>
         <span class="app-shot"><img src="media/app-waze-cluster.jpg" width="1280" height="480" loading="lazy" alt="Waze map on the digital instrument cluster of a BMW M35i"></span>
@@ -172,7 +193,48 @@
         <p>Your oil, brakes, inspection and other service items in one place.</p>
       </article>
     </div>
+    <div class="store-block">
+      <div>
+        <h3>An app store on your iDrive</h3>
+        <p>The apps sit in a store on your iDrive screen, where you can see what's installed and update or remove them.</p>
+      </div>
+      <a class="look" href="media/app-store.jpg"><img src="media/app-store-sm.jpg" width="900" height="346" loading="lazy" alt="The app store on a BMW iDrive screen, listing installed apps such as Brake Test, M Vitals, Drag Timer and Virtual Dyno"></a>
+    </div>
     <p class="muted apps-credit">The apps come from the open-source idrive7-apps project, shared under the MIT licence. Full credit to its developers.</p>
+  </section>
+
+  <section class="wrap section" id="looks">
+    <h2 class="h2">Custom HUD and cluster looks</h2>
+    <p class="muted">New layouts for your head-up display and digital instrument cluster. Tap any picture to see it full size.</p>
+
+    <div class="looks-block">
+      <h3>Head-up display</h3>
+      <p>There are several HUD styles, including ones based on the F80 and G80 M3/M4 and E60 M5 gauges. The HUD shows your gear, shift lights, rpm, boost, and oil, water and gearbox temperatures, and comes on by itself in Sport. You pick the style, colours and gear font on the iDrive screen, with separate setups for Sport and Comfort/Eco Pro.</p>
+      <a class="look look-wide" href="media/look-hud-styles.jpg"><img src="media/look-hud-styles.jpg" width="1600" height="586" loading="lazy" alt="HUD style picker on the iDrive screen, with Standard, 80s digital dash, Arc, Minimal, VFD glow, Ramp, Split wings, Vector arcade and Dial styles"></a>
+      <div class="looks-grid looks-hud">
+        <a class="look" href="media/look-hud-1.jpg"><img src="media/look-hud-1-sm.jpg" width="600" height="300" loading="lazy" alt="Custom HUD in Park showing rpm, oil, water and gearbox temperatures"></a>
+        <a class="look" href="media/look-hud-2.jpg"><img src="media/look-hud-2-sm.jpg" width="600" height="300" loading="lazy" alt="Standard HUD style in 4th gear with shift lights, rpm, boost, oil and water"></a>
+        <a class="look" href="media/look-hud-3.jpg"><img src="media/look-hud-3-sm.jpg" width="600" height="300" loading="lazy" alt="Arc HUD style, based on the F80 M3/M4, in 3rd gear"></a>
+        <a class="look" href="media/look-hud-4.jpg"><img src="media/look-hud-4-sm.jpg" width="600" height="300" loading="lazy" alt="Ramp HUD style, based on the G80 M3/M4, in 4th gear with boost, oil and water"></a>
+        <a class="look" href="media/look-hud-5.jpg"><img src="media/look-hud-5-sm.jpg" width="600" height="300" loading="lazy" alt="Dial HUD style, based on the E60 M5, in 4th gear at 6030 rpm"></a>
+        <a class="look" href="media/look-hud-6.jpg"><img src="media/look-hud-6-sm.jpg" width="600" height="300" loading="lazy" alt="VFD glow HUD style in cyan, 3rd gear, with boost and temperatures"></a>
+      </div>
+    </div>
+
+    <div class="looks-block">
+      <h3>Instrument cluster</h3>
+      <p>Custom layouts for the full digital cluster, with live boost, temperatures, tyre pressures, fuel level, G-force, a 0-100 km/h timer and more.</p>
+      <div class="looks-grid looks-cluster">
+        <a class="look" href="media/look-cluster-1.jpg"><img src="media/look-cluster-1-sm.jpg" width="800" height="316" loading="lazy" alt="Custom cluster layout with gear, boost, intake temperature, range and torque"></a>
+        <a class="look" href="media/look-cluster-2.jpg"><img src="media/look-cluster-2-sm.jpg" width="800" height="308" loading="lazy" alt="Custom cluster layout with tyre pressures, oil, coolant, speed, fuel and boost"></a>
+        <a class="look" href="media/look-cluster-3.jpg"><img src="media/look-cluster-3-sm.jpg" width="800" height="268" loading="lazy" alt="Custom cluster layout with a 0-100 km/h timer and peak boost"></a>
+        <a class="look" href="media/look-cluster-4.jpg"><img src="media/look-cluster-4-sm.jpg" width="800" height="266" loading="lazy" alt="Custom cluster layout with a G-force meter, boost, oil, coolant and fuel"></a>
+        <a class="look" href="media/look-cluster-5.jpg"><img src="media/look-cluster-5-sm.jpg" width="800" height="310" loading="lazy" alt="Retro LED-style cluster layout with bar gauges for oil, water and fuel"></a>
+        <a class="look" href="media/look-cluster-6.jpg"><img src="media/look-cluster-6-sm.jpg" width="800" height="314" loading="lazy" alt="Custom cluster layout with a round rev dial, boost, torque and a music player"></a>
+        <a class="look" href="media/look-cluster-7.jpg"><img src="media/look-cluster-7-sm.jpg" width="800" height="284" loading="lazy" alt="Blue and red cluster layout with angled speed and rev gauges"></a>
+        <a class="look" href="media/look-cluster-8.jpg"><img src="media/look-cluster-8-sm.jpg" width="800" height="354" loading="lazy" alt="Custom cluster layout with a grid of live values, including boost, G-force and shift point"></a>
+      </div>
+    </div>
   </section>
 
   <section class="wrap section" id="how">
