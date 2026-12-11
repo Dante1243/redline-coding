@@ -1019,19 +1019,36 @@ function revealOnScroll() {
   if (document.body.dataset.page === "quote") return;
   if (!("IntersectionObserver" in window) || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   let alive = false; // the observer reports every element once straight away; if it doesn't, show everything
-  setTimeout(() => { if (!alive) document.querySelectorAll(".reveal").forEach((el) => el.classList.add("in")); }, 1500);
+  setTimeout(() => {
+    if (alive) return;
+    io.disconnect();
+    document.querySelectorAll(".reveal").forEach((el) => el.classList.add("in"));
+  }, 1500);
+  // Once it has arrived, drop the classes so the element's own hover transitions work again
+  const settle = (ev) => {
+    const el = ev.currentTarget;
+    if (ev.target !== el || ev.pseudoElement || ev.propertyName !== "opacity") return;
+    el.classList.remove("reveal", "in");
+    el.style.transitionDelay = "";
+    el.removeEventListener("transitionend", settle);
+  };
   const io = new IntersectionObserver((entries) => {
     alive = true;
+    let n = 0; // things arriving together come in one after another
     for (const e of entries) {
       if (!e.isIntersecting) continue;
-      e.target.classList.add("in");
       io.unobserve(e.target);
+      if (!e.target.classList.contains("reveal")) continue;
+      e.target.style.transitionDelay = `${Math.min(n++, 6) * 70}ms`;
+      e.target.classList.add("in");
     }
   }, { rootMargin: "0px 0px -6% 0px" });
-  document.querySelectorAll(".svc-card, .features article, .steps li, .price-card, .bundle, .demo, main .card, .cta-card, .faq, .items")
+  document.querySelectorAll(".svc-card, .features article, .steps li, .price-card, .bundle, .demo, main .card, .cta-card, .faq, .items, " +
+    ".section > .h2, .spotlight, .about-text, .about-shots, .look-wide, .looks-grid .look, .store-block, .shots-2 > figure, .cars")
     .forEach((el) => {
       if (el.getBoundingClientRect().top < innerHeight) return; // already on screen: leave as is
       el.classList.add("reveal");
+      el.addEventListener("transitionend", settle);
       io.observe(el);
     });
 }
@@ -1123,87 +1140,242 @@ document.addEventListener("mousedown", (e) => {
   if (e.detail > 1 && e.target.closest(".faq summary, .item-more, .item-main")) e.preventDefault();
 });
 
-// ---- tap an app clip or photo to see it full screen; arrows, keys or a swipe go to the next one ----
+// ---- tap a photo or app clip to see it big: it grows out of the page over a blurred grey haze ----
+// Arrows, keys or a sideways swipe go to the next one in the same section.
+// Esc, the close button, a tap on the haze or picture, or a swipe down puts it back where it came from.
+const ZOOM = ".app-shot, a.look, [data-zoom], .shots-2 img, .about-shots img, .item-shots img, .demo-photo img";
+
 function zoomGallery() {
-  const items = [...document.querySelectorAll(".app-shot, a.look, [data-zoom]")];
-  if (!items.length) return;
-  const chevron = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+  if (!document.querySelector(ZOOM)) return;
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+  const EASE = "cubic-bezier(.22, 1, .36, 1)";
+  const OPEN = { transform: "translate(0px, 0px) scale(1)", clipPath: "inset(0px 0px round 14px)" };
+  const icon = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
   const dlg = document.createElement("dialog");
   dlg.className = "lightbox";
   dlg.setAttribute("aria-label", "Full-screen view");
-  dlg.innerHTML = '<div class="lightbox-stage"></div>' +
-    `<button type="button" class="lightbox-btn lightbox-close" aria-label="Close">${chevron("M6 6l12 12M18 6L6 18")}</button>` +
-    (items.length > 1
-      ? `<button type="button" class="lightbox-btn lightbox-prev" aria-label="Previous">${chevron("M15 5l-7 7 7 7")}</button>` +
-        `<button type="button" class="lightbox-btn lightbox-next" aria-label="Next">${chevron("M9 5l7 7-7 7")}</button>`
-      : "");
+  dlg.innerHTML = '<div class="lightbox-haze"></div>' +
+    '<div class="lightbox-top"><span class="lightbox-count" aria-live="polite"></span>' +
+    `<button type="button" class="lightbox-btn lightbox-close" aria-label="Close">${icon("M6 6l12 12M18 6L6 18")}</button></div>` +
+    `<button type="button" class="lightbox-btn lightbox-prev" aria-label="Previous">${icon("M15 5l-7 7 7 7")}</button>` +
+    `<button type="button" class="lightbox-btn lightbox-next" aria-label="Next">${icon("M9 5l7 7-7 7")}</button>`;
   document.body.append(dlg);
-  const stage = dlg.querySelector(".lightbox-stage");
-  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  let at = 0;
+  const haze = dlg.querySelector(".lightbox-haze");
+  const count = dlg.querySelector(".lightbox-count");
+  const ui = [...dlg.querySelectorAll(".lightbox-top, .lightbox-prev, .lightbox-next")];
+  let list = [], at = 0, media = null, lifted = null, closing = false;
 
-  function show(i) {
-    at = (i + items.length) % items.length;
-    const el = items[at];
-    const clip = el.querySelector("video");
-    let media;
-    if (clip) {
-      media = document.createElement("video");
-      media.muted = true;
-      media.loop = true;
-      media.playsInline = true;
-      media.poster = clip.poster;
-      media.src = clip.currentSrc || clip.querySelector("source").src;
-      if (still) media.controls = true; else media.autoplay = true;
-      media.setAttribute("aria-label", clip.getAttribute("aria-label") || "");
+  const mediaOf = (el) => (el.matches("img, video") ? el : el.querySelector("video, img"));
+  const groupOf = (el) => el.closest(".item-shots, .shots-2, .about-shots, section") || document.body;
+  const px = (v) => parseFloat(v) || 0;
+
+  function ratioOf(el) {
+    const m = mediaOf(el);
+    const w = m.videoWidth || m.naturalWidth || +m.getAttribute("width") || 16;
+    const h = m.videoHeight || m.naturalHeight || +m.getAttribute("height") || 9;
+    return w / h;
+  }
+
+  // Where the picture sits when open: as big as fits, clear of the buttons
+  function frame(ratio) {
+    const W = dlg.clientWidth, H = dlg.clientHeight, phone = W < 760;
+    const pad = phone ? 76 : 68, side = phone ? 12 : 84;
+    const maxH = H - pad * 2;
+    let w = Math.min(W - side * 2, 1600), h = w / ratio;
+    if (h > maxH) { h = maxH; w = h * ratio; }
+    return { left: (W - w) / 2, top: pad + (maxH - h) / 2, width: w, height: h };
+  }
+  function place(m, r) {
+    Object.assign(m.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px` });
+  }
+
+  // The transform that lays the open picture back over its spot on the page, cropped the way it is there
+  function overThumb(el, r) {
+    const s = mediaOf(el), t = s.getBoundingClientRect();
+    if (!t.width || t.bottom < 0 || t.top > innerHeight) return null; // not on screen: just fade
+    const contain = getComputedStyle(s).objectFit === "contain";
+    const k = (contain ? Math.min : Math.max)(t.width / r.width, t.height / r.height);
+    const ix = contain ? 0 : Math.max(0, (r.width - t.width / k) / 2);
+    const iy = contain ? 0 : Math.max(0, (r.height - t.height / k) / 2);
+    const dx = t.left + t.width / 2 - (r.left + r.width / 2);
+    const dy = t.top + t.height / 2 - (r.top + r.height / 2);
+    const round = px(getComputedStyle(s).borderTopLeftRadius) || px(getComputedStyle(el).borderTopLeftRadius);
+    return { transform: `translate(${dx}px, ${dy}px) scale(${k})`, clipPath: `inset(${iy}px ${ix}px round ${round / k}px)` };
+  }
+
+  function makeMedia(el) {
+    const src = mediaOf(el);
+    let m;
+    if (src.tagName === "VIDEO") {
+      m = document.createElement("video");
+      m.muted = true;
+      m.loop = true;
+      m.playsInline = true;
+      m.poster = src.poster;
+      m.src = src.currentSrc || src.querySelector("source").src;
+      m.setAttribute("aria-label", src.getAttribute("aria-label") || "");
+      const t = src.currentTime; // carry on from where the clip on the page is
+      if (t) m.addEventListener("loadedmetadata", () => { m.currentTime = t; }, { once: true });
+      if (reduce.matches) m.controls = true; else m.autoplay = true;
     } else {
-      const img = el.querySelector("img");
-      media = new Image();
-      media.src = el.getAttribute("href") || img.currentSrc || img.src;
-      media.alt = img.alt;
+      m = new Image();
+      m.alt = src.alt;
+      m.src = src.currentSrc || src.src; // already on screen, so it shows straight away
+      const big = el.getAttribute("href");
+      if (big && new URL(big, location.href).href !== m.src) { // then the full-size photo once it's ready
+        const hi = new Image();
+        hi.src = big;
+        hi.decode().then(() => { if (m.isConnected) m.src = hi.src; }, () => {});
+      }
     }
-    media.className = "lightbox-media";
-    stage.replaceChildren(media);
-  }
-  function open(i, e) {
-    e.preventDefault();
-    show(i);
-    if (!dlg.open) dlg.showModal();
+    m.className = "lightbox-media";
+    m.draggable = false;
+    return m;
   }
 
-  items.forEach((el, i) => {
-    el.classList.add("zoomable");
-    if (el.tagName !== "A") {
-      const m = el.querySelector("video, img");
-      el.tabIndex = 0;
-      el.setAttribute("role", "button");
-      el.setAttribute("aria-label", "Show full screen: " + ((m && (m.getAttribute("aria-label") || m.alt)) || "picture"));
+  // Hide the original while it's "lifted out", so the page shows a gap where it was
+  function lift(el) {
+    if (lifted) lifted.style.visibility = "";
+    lifted = el;
+    el.style.visibility = "hidden";
+  }
+
+  function show(el, how) {
+    const old = media;
+    const m = (media = makeMedia(el));
+    const r = frame(ratioOf(el));
+    place(m, r);
+    const from = how === "zoom" ? overThumb(el, r) : null;
+    haze.after(m);
+    lift(el);
+    count.textContent = `${at + 1} / ${list.length}`;
+    if (reduce.matches) { old?.remove(); return; }
+    if (how === "zoom") {
+      m.animate(from ? [from, OPEN] : [{ opacity: 0, transform: "scale(.94)" }, { opacity: 1, transform: "none" }],
+        { duration: from ? 480 : 300, easing: EASE });
+      haze.animate({ opacity: [0, 1] }, { duration: 360, easing: "ease-out" });
+      ui.forEach((u) => u.animate({ opacity: [0, 1] }, { duration: 300, delay: 160, easing: "ease-out", fill: "backwards" }));
+    } else {
+      const d = how === "next" ? 1 : -1;
+      m.animate({ opacity: [0, 1], transform: [`translateX(${d * 80}px)`, "none"] }, { duration: 420, easing: EASE });
+      old?.animate({ opacity: [1, 0], transform: ["none", `translateX(${-d * 80}px)`] }, { duration: 240, easing: "ease-in", fill: "forwards" })
+        .finished.then(() => old.remove(), () => old.remove());
     }
-    el.addEventListener("click", (e) => open(i, e));
-    el.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") open(i, e); });
-  });
+  }
+
+  function open(el) {
+    if (dlg.open) return;
+    const g = groupOf(el);
+    list = [...document.querySelectorAll(ZOOM)].filter((x) => groupOf(x) === g);
+    at = Math.max(0, list.indexOf(el));
+    dlg.classList.toggle("single", list.length < 2);
+    dlg.showModal();
+    show(el, "zoom");
+  }
+
+  function step(d) {
+    if (list.length < 2 || closing || !dlg.open) return;
+    at = (at + d + list.length) % list.length;
+    show(list[at], d > 0 ? "next" : "prev");
+  }
+
+  function close() {
+    if (!dlg.open || closing) return;
+    closing = true;
+    const m = media;
+    if (reduce.matches || !m) { shut(); return; }
+    m.getAnimations().forEach((a) => { try { a.commitStyles(); } catch {} a.cancel(); }); // carry on from where it is
+    const r = { left: px(m.style.left), top: px(m.style.top), width: px(m.style.width), height: px(m.style.height) };
+    const to = overThumb(list[at], r);
+    const start = { transform: m.style.transform || OPEN.transform, clipPath: m.style.clipPath || OPEN.clipPath, opacity: m.style.opacity || 1 };
+    const end = to ? { ...to, opacity: 1 } : { transform: "translate(0px, 0px) scale(.94)", clipPath: OPEN.clipPath, opacity: 0 };
+    const hazeFrom = getComputedStyle(haze).opacity;
+    haze.getAnimations().forEach((a) => a.cancel());
+    const anims = [
+      m.animate([start, end], { duration: to ? 380 : 220, easing: to ? "cubic-bezier(.32, 0, .18, 1)" : "ease-in", fill: "forwards" }),
+      haze.animate({ opacity: [hazeFrom, 0] }, { duration: to ? 340 : 220, easing: "ease-in", fill: "forwards" }),
+      ...ui.map((u) => u.animate({ opacity: [getComputedStyle(u).opacity, 0] }, { duration: 160, fill: "forwards" })),
+    ];
+    Promise.all(anims.map((a) => a.finished.catch(() => {}))).then(shut);
+  }
+
+  // Tidy up straight away (the dialog's own close event comes a moment later, maybe after it's been opened again)
+  function tidy() {
+    if (dlg.open) return;
+    dlg.querySelectorAll(".lightbox-media").forEach((x) => x.remove());
+    [haze, ...ui].forEach((x) => { x.getAnimations().forEach((a) => a.cancel()); x.style.opacity = ""; });
+    if (lifted) lifted.style.visibility = "";
+    lifted = media = null;
+    closing = false;
+  }
+  function shut() {
+    dlg.close();
+    tidy();
+  }
+  dlg.addEventListener("close", tidy); // also covers a second Esc, which closes it without asking
+  dlg.addEventListener("cancel", (e) => { e.preventDefault(); close(); }); // Esc: animate it back too
 
   dlg.addEventListener("click", (e) => {
     const b = e.target.closest("button");
-    if (b) {
-      if (b.classList.contains("lightbox-prev")) show(at - 1);
-      else if (b.classList.contains("lightbox-next")) show(at + 1);
-      else dlg.close();
-    } else if (e.target === dlg || e.target === stage) dlg.close(); // a tap beside the picture closes it
+    if (b?.classList.contains("lightbox-prev")) step(-1);
+    else if (b?.classList.contains("lightbox-next")) step(1);
+    else if (b || e.target === haze || (e.target === media && !media.controls)) close();
   });
   dlg.addEventListener("keydown", (e) => {
-    if (e.key === "ArrowLeft") show(at - 1);
-    if (e.key === "ArrowRight") show(at + 1);
+    if (e.key === "ArrowLeft") step(-1);
+    else if (e.key === "ArrowRight") step(1);
   });
-  let x0 = null;
-  dlg.addEventListener("touchstart", (e) => { x0 = e.touches[0].clientX; }, { passive: true });
+
+  // Touch: drag it down to put it back (it follows your finger), swipe sideways for the next one
+  let t0 = null, dragging = false;
+  dlg.addEventListener("touchstart", (e) => {
+    t0 = e.touches.length === 1 && !closing ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null;
+    dragging = false;
+  }, { passive: true });
+  dlg.addEventListener("touchmove", (e) => {
+    if (!t0 || !media || reduce.matches) return;
+    const dx = e.touches[0].clientX - t0.x, dy = e.touches[0].clientY - t0.y;
+    if (!dragging && Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) dragging = true;
+    if (!dragging) return;
+    media.style.transform = `translate(0px, ${dy}px) scale(${1 - Math.min(Math.abs(dy), 400) / 1600})`;
+    haze.style.opacity = String(1 - Math.min(Math.abs(dy), 300) / 450);
+  }, { passive: true });
   dlg.addEventListener("touchend", (e) => {
-    if (x0 === null || items.length < 2) return;
-    const dx = e.changedTouches[0].clientX - x0;
-    x0 = null;
-    if (Math.abs(dx) > 50) show(at + (dx < 0 ? 1 : -1));
+    if (!t0) return;
+    const dx = e.changedTouches[0].clientX - t0.x, dy = e.changedTouches[0].clientY - t0.y;
+    t0 = null;
+    if (dragging && media) {
+      if (Math.abs(dy) > 90) { close(); return; }
+      const from = media.style.transform, fade = haze.style.opacity; // not far enough: spring back
+      media.style.transform = haze.style.opacity = "";
+      media.animate({ transform: [from, OPEN.transform] }, { duration: 280, easing: EASE });
+      haze.animate({ opacity: [fade, 1] }, { duration: 280, easing: "ease-out" });
+    } else if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) step(dx < 0 ? 1 : -1);
   });
-  dlg.addEventListener("close", () => stage.replaceChildren());
+
+  addEventListener("resize", () => { if (dlg.open && media && !closing) place(media, frame(ratioOf(list[at]))); });
+
+  // Every photo and clip it covers, wherever it is on the page (one listener, so rows built later work too)
+  document.querySelectorAll(ZOOM).forEach((el) => {
+    el.classList.add("zoomable");
+    if (el.tagName === "A") return;
+    const m = mediaOf(el);
+    el.tabIndex = 0;
+    el.setAttribute("role", "button");
+    el.setAttribute("aria-label", "Show full screen: " + ((m && (m.getAttribute("aria-label") || m.alt)) || "picture"));
+  });
+  document.addEventListener("click", (e) => {
+    const el = e.target.closest?.(ZOOM);
+    if (!el || dlg.contains(el) || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return; // ctrl-click still opens a new tab
+    e.preventDefault();
+    open(el);
+  });
+  document.addEventListener("keydown", (e) => {
+    if ((e.key === "Enter" || e.key === " ") && e.target.matches?.(ZOOM) && e.target.tagName !== "A") {
+      e.preventDefault();
+      open(e.target);
+    }
+  });
 }
 
 renderChrome();
