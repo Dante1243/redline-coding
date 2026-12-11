@@ -5,7 +5,7 @@ Static site for Redline Coding. It's hosted on GitHub Pages.
 ## Pages
 - `index.html`: home page with the service cards, how it works and the general FAQ
 - `remote-start.html`, `coding-menu.html`: one page per service, each with an eligibility checker and FAQ
-- `idrive-apps.html`: iDrive 7 apps install (no checker: the car is confirmed from its VIN). The app clips are `media/app-*.mp4` with `app-*.jpg` posters, made from the apps' GIFs (the GIFs stay out of git)
+- `idrive-apps.html`: iDrive 7 apps install (no checker: the car is confirmed from its VIN). The app clips are `media/app-*.mp4` with `app-*.jpg` posters, made from the apps' GIFs (the GIFs stay out of git). E85, Virtual Dyno, Live Data and Service were recorded from the apps' demo mode in the IDriveApps emulator (`kit/tools/emu.js`)
 - `heated-seats.html`: redirects to the Coding Menu (automatic heated seats is now a menu feature)
 - `404.html`: branded "page not found" page (GitHub Pages serves it for any missing URL)
 - `sitemap.xml`: page list for Google Search Console

@@ -744,7 +744,6 @@ h1, h2, .h2 { text-wrap: balance; }
 .about-shots { display: flex; gap: 14px; align-items: flex-start; }
 .about-shots figure { margin: 0; flex: var(--ar) 1 0; min-width: 0; }
 .about-shots img { display: block; width: 100%; height: auto; border-radius: 12px; border: 1px solid var(--border); background: var(--ink); }
-.about-shots figcaption { margin-top: 8px; font-size: 13px; color: var(--muted); }
 @media (max-width: 860px) { .about { grid-template-columns: 1fr; gap: 24px; } }
 @media (max-width: 480px) { .about-shots { flex-direction: column; } }
 
@@ -793,11 +792,6 @@ h1, h2, .h2 { text-wrap: balance; }
   display: block; width: 100%; height: auto; border-radius: 12px;
   border: 1px solid rgba(255,255,255,.12); box-shadow: 0 26px 60px -22px rgba(0,0,0,.85);
 }
-.spot-shot figcaption {
-  position: absolute; left: 12px; bottom: 12px; padding: 5px 12px; border-radius: 99px;
-  font-size: 12px; font-weight: 600; color: #fff;
-  background: rgba(14,17,22,.78); border: 1px solid rgba(255,255,255,.14); backdrop-filter: blur(8px);
-}
 .spot-note { grid-column: 1 / -1; margin: 4px 0 0; font-size: 12px; color: #6f7885; }
 @media (max-width: 860px) {
   .spotlight { grid-template-columns: 1fr; padding: 22px 22px 20px 26px; }
@@ -805,7 +799,6 @@ h1, h2, .h2 { text-wrap: balance; }
 }
 @media (max-width: 480px) {
   .spot-text .cta-row .btn { flex: 1 1 auto; }
-  .spot-shot figcaption { display: none; }
 }
 /* "New" link at the top of the home hero, pointing at the iDrive Apps page */
 .hero-new {
