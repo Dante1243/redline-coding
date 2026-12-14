@@ -154,11 +154,11 @@ const MENU_VEHICLES = {
     ],
     "X1": [
       { code: "F48", label: "F48", status: "conditional", cutoff: BMW_CUTOFF,
-        note: "Some X1s use an older head unit, so fewer features are available. We'll confirm which ones from your VIN." },
+        note: "The X1 has an older head unit than our other models, so only some of the features can be coded. We'll confirm which from your VIN." },
     ],
     "X2": [
       { code: "F39", label: "F39", status: "conditional", cutoff: BMW_CUTOFF,
-        note: "Some X2s use an older head unit, so fewer features are available. We'll confirm which ones from your VIN." },
+        note: "The X2 has an older head unit than our other models, so only some of the features can be coded. We'll confirm which from your VIN." },
     ],
     "X3": [{ code: "G01", label: "G01", status: "eligible", cutoff: BMW_CUTOFF, idrive7: G01_IDRIVE7 }],
     "X4": [{ code: "G02", label: "G02", status: "eligible", cutoff: BMW_CUTOFF, idrive7: G01_IDRIVE7 }],

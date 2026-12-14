@@ -403,9 +403,9 @@ function dealsText() {
   return [...MENU_DEALS.packs.map((p) => `Any ${p.count} for ${money(p.price)}`), `All ${DEAL_FEATURES.length} for ${money(MENU_DEALS.all)}`].join(" · ");
 }
 
-// Small line under a feature's name: what it needs, and any add-on price
+// Small line under a feature's name: which models it's for, what it needs, and any add-on price
 function featureSub(f) {
-  return [needsText(f), f.addOn ? `Only ${addOnText(f)}` : ""].filter(Boolean).join(" · ");
+  return [f.only, needsText(f), f.addOn ? `Only ${addOnText(f)}` : ""].filter(Boolean).join(" · ");
 }
 
 // ---- Coding Menu page ----
@@ -553,14 +553,27 @@ function buildChecker() {
     return from === null || sure === null ? "unknown" : "between";
   }
 
-  // Coding Menu: which features this car can have, given its equipment answers
+  // The chassis the selection could be: one, or every supported version of the model when "I'm not sure"
+  function pickedCars() {
+    const list = svc.vehicles[make.value]?.[model.value];
+    if (!list || chassis.value === "") return [];
+    return (chassis.value === UNSURE ? list : [list[+chassis.value]]).filter((c) => c && c.status !== "excluded");
+  }
+
+  // Coding Menu: which features this car can have, given its model and its equipment answers
   function featureFit() {
     const ans = Object.fromEntries(reqs.map((s) => [s.dataset.req, s.value]));
+    const cars = pickedCars();
     return FEATURES.map((f) => {
+      // a model limit only rules the feature out when it applies to every version this could be
+      const limits = cars.map((c) => carLimit(f, c.code));
+      const hit = limits.find(Boolean);
+      if (hit && limits.every((l) => l && l.state === "no")) return { f, state: "no", why: hit.why };
       const missing = f.needs.filter((k) => ans[k] === "no");
       const unknown = f.needs.filter((k) => ans[k] !== "yes" && ans[k] !== "no");
       const label = (keys) => keys.map((k) => REQUIREMENTS[k].label).join(" + ");
       if (missing.length) return { f, state: "no", why: `Needs ${label(missing)}` };
+      if (hit) return { f, state: "maybe", why: limits.every(Boolean) ? (limits.find((l) => l.state === "maybe") || hit).why : "Depends which version you have" };
       if (unknown.length) return { f, state: "maybe", why: `Only with ${label(unknown)}` };
       return { f, state: "yes", why: "" };
     });

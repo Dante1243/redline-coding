@@ -100,46 +100,65 @@ const REQUIREMENTS = {
 // closeUp: the photo is a close-up of a small button or badge, so it shows smaller when the row is opened.
 // addOn: cheaper when booked with a service. noDeal: not part of the 3-for / all-of-them deals.
 // Every feature also needs iDrive 7 and a build date before March 2021 (checked per model).
+// only: shown under the name when a feature is for a few models only.
+// limits: chassis (the codes in vehicles.js) where a feature can't be coded ("no") or depends on the car ("maybe").
+//   on: the chassis it applies to. except: it applies to every chassis but these. The first one that matches is used.
+//   They come from BimmerCode's supported-vehicles lists (the options it offers on each generation) and the modules in cars we've coded.
+const CARS_3_4 = ["G20", "G21", "G22", "G23"];
+const CARS_5 = ["G30/G31 LCI", "G30/G31 pre-LCI"];
+const CARS_1_2 = ["F40", "F44"];
+const CARS_X1_X2 = ["F48", "F39"];
+const CARS_OLDER_BODY = [...CARS_5, "G11/G12 LCI", "G11/G12 pre-LCI", "G01", "G02", "F97/F98", "F90 LCI"]; // BDC_BODY2 body controller
+const NOT_X1_X2 = { on: CARS_X1_X2, state: "no", why: "Not available on the X1 or X2" };
 const FEATURES = [
-  { id: "heated-seats", group: "Comfort", name: "Automatic heated seats", price: 79, icon: "seat", needs: ["heated"],
+  { id: "heated-seats", group: "Comfort", name: "Automatic heated seats", price: 79, icon: "seat", needs: ["heated"], limits: [NOT_X1_X2],
     addOn: { with: "remote-start", price: 39 }, noDeal: true, img: ["hs-hero", "hs-menu"],
     desc: "Your heated seats switch on by themselves when it's colder than the temperature you choose, even part-way through a drive, at the heat level you choose. Change both any time in iDrive, separately for driver and passenger.",
-    note: "For 1–4 Series and X1–X4. Higher models like the 5 Series usually have it from the factory. It switches on once the driver's seatbelt is fastened." },
+    note: "For 1–4 Series, X3 and X4. Higher models like the 5 Series usually have it from the factory. It switches on once the driver's seatbelt is fastened." },
   { id: "start-stop", group: "Comfort", name: "Auto start/stop: memory or always off", price: 15, icon: "power", needs: [], img: ["feat-start-stop"], closeUp: true,
+    limits: [{ on: CARS_X1_X2, state: "maybe", why: "Memory option only on the X1 and X2" }],
     desc: "Your choice: the car remembers when you switch auto start/stop off, or auto start/stop starts switched off every drive. Either way, no more pressing the button each time you get in.",
     note: "May not work on cars that have had BMW's late-2023 software update (11/2023) or newer. We check your car's software version first. Tell us in your quote which option you want." },
-  { id: "comfort-blink", group: "Comfort", name: "Comfort blink (3 → 5 flashes)", price: 10, icon: "blink", needs: [], img: ["feat-comfort-blink", "feat-comfort-blink-set"],
+  { id: "comfort-blink", group: "Comfort", name: "Comfort blink (3 → 5 flashes)", price: 10, icon: "blink", needs: [], limits: [NOT_X1_X2], img: ["feat-comfort-blink", "feat-comfort-blink-set"],
     desc: "Adds a 5-flash option to your iDrive lighting settings, so one tap of the indicator stalk can flash 5 times instead of 3. Handy for freeway lane changes, and you can switch back to 3 any time." },
   { id: "disclaimers", group: "Comfort", name: "Skip iDrive warning pop-ups", price: 10, icon: "screen", needs: [],
     desc: "Removes the warning pop-ups you have to click through: the legal disclaimer on iDrive at start-up, the warning on the reversing camera screen, and the Night Vision warning if your car has it.",
     note: "A dealer software update can bring the warnings back. We can remove them again." },
   { id: "drive-modes", group: "Driving", name: "Sport Plus & Comfort Plus modes", price: 15, icon: "dial", needs: [], img: ["feat-sport-plus", "feat-comfort-plus"],
+    only: "3 Series and 4 Series only",
+    limits: [
+      { on: CARS_5, state: "maybe", why: "Sport Plus only, on some 5 Series. We'll check yours" },
+      { except: [...CARS_3_4, ...CARS_5], state: "no", why: "3 Series and 4 Series only" } ],
     desc: "Adds Sport Plus and Comfort Plus to your drive mode button, for a sharper or softer drive than the standard modes.",
-    note: "Changes throttle, steering and gearbox response. The ride only gets firmer or softer if your car has adaptive suspension." },
+    note: "For the 3 Series (G20, G21) and 4 Series (G22, G23): these two modes can't be added to other models. Changes throttle, steering and gearbox response. The ride only gets firmer or softer if your car has adaptive suspension." },
   { id: "default-mode", group: "Driving", name: "Default driving mode", price: 15, icon: "dial", needs: [], img: ["feat-default-mode"],
-    desc: "Choose the driving mode your car starts in every time, such as Sport, Sport Individual, Comfort Plus or Eco Pro, so you don't have to press the mode button on every drive.",
-    note: "Tell us which mode you want when you book." },
-  { id: "adv", group: "Driving", name: "Assisted Driving View", price: 39, noDeal: true, icon: "lanes", needs: ["dap", "cluster"], img: ["feat-adv"],
+    desc: "Choose the driving mode your car starts in every time, such as Sport, Sport Individual or Eco Pro, so you don't have to press the mode button on every drive.",
+    note: "It can be any mode your car has. Tell us which one you want when you book." },
+  { id: "adv", group: "Driving", name: "Assisted Driving View", price: 39, noDeal: true, icon: "lanes", needs: ["dap", "cluster"], limits: [NOT_X1_X2], img: ["feat-adv"],
     desc: "Shows your car, the lanes and the cars around you live on the instrument cluster while the driver assistance is on." },
   { id: "acc-distance", group: "Driving", name: "Dynamic ACC distance", price: 15, icon: "lanes", needs: ["acc"], img: ["feat-acc-distance"],
+    limits: [
+      { on: [...CARS_1_2, ...CARS_X1_X2], state: "no", why: "Not available on the 1 Series, 2 Series Gran Coupe, X1 or X2" },
+      { on: CARS_OLDER_BODY, state: "maybe", why: "We'll confirm it on your model" } ],
     desc: "You still set your distance on the steering wheel, but Active Cruise Control treats it as a target and adjusts the gap to suit the conditions. It can close up in stop-start traffic and increase the distance in wet weather. Switch it on or off any time in iDrive.",
-    note: "Shows up in iDrive under Speed Assistant as \"Adjust distance acc. to situation\"." },
+    note: "Shows up in iDrive under Speed Assistant as \"Adjust distance acc. to situation\". Not available on the 1 Series, 2 Series Gran Coupe, X1 or X2." },
   { id: "speed-limit-chime", group: "Safety", name: "Speed limit change sound", price: 10, icon: "alert", needs: ["sli"], img: ["feat-speed-limit-chime"],
+    limits: [NOT_X1_X2, { on: CARS_OLDER_BODY, state: "maybe", why: "We'll confirm it on your model" }],
     desc: "A short chime whenever the speed limit changes, so you notice a new limit straight away without looking down at the cluster. Handy for school zones. Switch it on or off any time in iDrive.",
     note: "Shows up in iDrive under Speed Assistant as \"Warning when changes\"." },
   { id: "brake-force", group: "Safety", name: "Brake force display", price: 15, icon: "brake", needs: [],
     desc: "Under hard braking, your brake lights flash to warn the driver behind that you're stopping fast.",
     note: "Works with the factory Australian-spec tail lights." },
-  { id: "cluster", group: "Style", name: "Cluster style", price: 19, icon: "screen", needs: ["cluster"], img: ["feat-cluster"],
+  { id: "cluster", group: "Style", name: "Cluster style", price: 19, icon: "screen", needs: ["cluster"], limits: [NOT_X1_X2], img: ["feat-cluster"],
     desc: "Change the instrument cluster's look: the M340i layout with a 330 km/h speedo, the M3 / M4 layout with shift lights, the M-car or M Sport layouts, or the Alpina style." },
-  { id: "badge", group: "Style", name: "M or high-trim start-up badge", price: 15, icon: "badge", needs: ["cluster"], img: ["feat-badge"], closeUp: true,
+  { id: "badge", group: "Style", name: "M or high-trim start-up badge", price: 15, icon: "badge", needs: ["cluster"], limits: [NOT_X1_X2], img: ["feat-badge"], closeUp: true,
     desc: "Choose from over 80 badges, from M, M Sport and Alpina to M3 CS, M4 CSL, M5 Competition, X5 M Competition and V12, to show when you start the car.",
     note: "Purely cosmetic, and we can remove it any time, e.g. before you sell the car." },
   { id: "idrive-startup", group: "Style", name: "iDrive start-up animation", price: 15, icon: "badge", needs: [], img: ["feat-idrive-startup"],
     desc: "Change the animation on the iDrive screen when you start the car: BMW M, Alpina, BMW i, or even Rolls-Royce.",
     note: "Which animations are available depends on your car's iDrive software version." },
   // Quick extras: $5 each, always full price (outside the deals). extra: shown as one line on the home page card.
-  { id: "speedo-refresh", group: "Quick extras", name: "Faster digital speedo", price: 5, noDeal: true, extra: true, icon: "gauge", needs: [],
+  { id: "speedo-refresh", group: "Quick extras", name: "Faster digital speedo", price: 5, noDeal: true, extra: true, icon: "gauge", needs: ["cluster"], limits: [NOT_X1_X2],
     desc: "The digital speed readout updates 5 or 10 times a second instead of twice, so it keeps up with the car." },
   { id: "xview", group: "Quick extras", name: "X View display", price: 5, noDeal: true, extra: true, icon: "screen", needs: [], img: ["feat-xview", "feat-xview-menu"],
     desc: "Unlocks the X View display normally only on BMW X models, showing your car's tilt and incline angles.",
@@ -149,6 +168,7 @@ const FEATURES = [
   { id: "window-interrupt", group: "Quick extras", name: "Windows keep moving when a door opens", price: 5, noDeal: true, extra: true, icon: "window", needs: [], img: ["feat-window-interrupt"], closeUp: true,
     desc: "Automatic window up or down no longer stops halfway when you open a door." },
   { id: "parking-longer", group: "Quick extras", name: "Parking sensors & cameras stay on longer", price: 5, noDeal: true, extra: true, icon: "camera", needs: [], img: ["feat-parking-longer"], closeUp: true,
+    limits: [{ on: CARS_X1_X2, state: "maybe", why: "Reversing camera only on the X1 and X2" }],
     desc: "Parking sensors, Top View and the reversing camera stay on for longer and up to 50 km/h, so they don't switch off as soon as you pull away.",
     note: "Made for cars with Parking Assistant Professional (360° cameras). It may work on others, and we'll check yours." },
   { id: "seat-memory", group: "Quick extras", name: "Seat heating memory", price: 5, noDeal: true, extra: true, icon: "seat", needs: [], img: ["feat-seat-memory"], closeUp: true,
@@ -159,6 +179,11 @@ const FEATURES = [
 // "Needs full digital cluster + Driving Assistant Professional"
 function needsText(f) {
   return f.needs && f.needs.length ? `Needs ${f.needs.map((k) => REQUIREMENTS[k].label).join(" + ")}` : "";
+}
+
+// A feature's limit on one chassis code, or null: { state: "no" | "maybe", why }
+function carLimit(f, code) {
+  return (f.limits || []).find((l) => (l.on ? l.on.includes(code) : !l.except.includes(code))) || null;
 }
 
 // Multi-feature deals on the quick features (noDeal ones are always full price). The best price is used automatically.
