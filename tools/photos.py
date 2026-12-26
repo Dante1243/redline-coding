@@ -7,6 +7,7 @@ Each photo in photos.json has the original it comes from (inside the Media folde
   "crop": [left, top, width, height]   in the original's pixels
   "quad": [[x,y] x4]                   instead of crop: top-left, top-right, bottom-left, bottom-right corners,
                                        for photos lined up with each other (the cluster styles)
+  "srgb": true                         for a photo in normal colours, not from the phone
 It writes media/<name>-<width>.avif in a few sizes, and the list in photos.js that app.js builds the pages from.
 The phone's wide colours (Display P3) are kept. media/<name>.jpg stays as the copy for old browsers and search engines,
 and is made here (in normal colours) if there isn't one yet.
@@ -19,7 +20,7 @@ SITE = Path(__file__).resolve().parent.parent
 ORIGINALS = SITE.parent.parent / "Media"
 WIDTHS = [800, 1400, 2400]
 QUALITY = 15  # lower is better quality and a bigger file
-P3 = "setparams=range=pc:color_primaries=smpte432:color_trc=iec61966-2-1:colorspace=bt470bg"
+TAG = "setparams=range=pc:color_primaries={}:color_trc=iec61966-2-1:colorspace={}"
 
 
 def sizes(width):
@@ -42,6 +43,7 @@ only = set(sys.argv[1:])
 listing = {}
 for name, p in recipes.items():
     shape, w, h = frame(p)
+    colours = "bt709" if p.get("srgb") else "smpte432"  # normal, or the phone's Display P3
     widths = sizes(w)
     listing[name] = [w, h, widths]
     source = ORIGINALS / p["from"]
@@ -55,7 +57,7 @@ for name, p in recipes.items():
         out = SITE / f"media/{name}-{width}.avif"
         height = round(width * h / w / 2) * 2
         subprocess.run(["ffmpeg", "-v", "fatal", "-y", "-i", str(source), "-frames:v", "1", "-map_metadata", "-1",
-                        "-vf", f"{shape},scale={width}:{height}:flags=lanczos,format=yuv444p10le,{P3}",
+                        "-vf", f"{shape},scale={width}:{height}:flags=lanczos,format=yuv444p10le,{TAG.format(colours, 'bt470bg')}",
                         "-c:v", "libaom-av1", "-still-picture", "1", "-crf", str(QUALITY), "-cpu-used", "3", str(out)], check=True)
         total += out.stat().st_size
     print(f"{name}: {', '.join(map(str, widths))} ({total // 1024} KB)")
@@ -63,7 +65,7 @@ for name, p in recipes.items():
     jpg = SITE / f"media/{name}.jpg"
     if not jpg.exists():
         subprocess.run(["ffmpeg", "-v", "fatal", "-y", "-i", str(source), "-frames:v", "1", "-map_metadata", "-1",
-                        "-vf", f"{shape},scale=1400:{round(1400 * h / w / 2) * 2}:flags=lanczos,format=gbrp16le,{P3.replace('bt470bg', 'gbr')},"
+                        "-vf", f"{shape},scale=1400:{round(1400 * h / w / 2) * 2}:flags=lanczos,format=gbrp16le,{TAG.format(colours, 'gbr')},"
                                "zscale=p=bt709:t=iec61966-2-1:m=gbr,format=gbrp,format=yuvj444p",
                         "-q:v", "3", str(jpg)], check=True)
         print(f"{name}.jpg made")

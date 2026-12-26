@@ -52,8 +52,9 @@
   "crop": [680, 320, 3018, 1129]
  },
  "idrive-7": {
-  "from": "iDrive 7 Or 8/iDrive 7 Dash.jpg",
-  "crop": [96, 308, 1800, 768]
+  "from": "iDrive 7 Or 8/iDrive 7 Dash - User3204, CC0.jpg",
+  "crop": [1900, 820, 3600, 1536],
+  "srgb": true
  },
  "idrive-8": {
   "from": "iDrive 7 Or 8/iDrive 8 Dash - Damian B Oh, CC BY-SA 4.0.jpg",
