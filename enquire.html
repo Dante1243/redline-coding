@@ -30,7 +30,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=72037e84">
+<link rel="stylesheet" href="styles.css?v=abb2283c">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="icon" href="media/icon-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -113,20 +113,21 @@
 
     <section class="card qstep">
       <h2 class="h2">2. Your car</h2>
+      <p class="muted">If you have your VIN, that's all we need here. If not, tell us the car and its build date.</p>
       <div class="grid">
-        <label class="span2">Car (or give us your VIN below)
+        <label class="span2">Car *
           <input name="car" maxlength="80" placeholder="e.g. 2020 BMW 330i" autocomplete="off">
         </label>
-        <label>Build date (optional)
+        <label>Build date *
           <div class="row">
             <select id="qMonth" aria-label="Build month"></select>
             <select id="qYear" aria-label="Build year"></select>
           </div>
           <small class="hint">It's on the sticker inside the driver's door jamb.</small>
         </label>
-        <label>VIN (optional, 17 characters)
+        <label>VIN (17 characters)
           <input name="vin" pattern="[A-HJ-NPR-Za-hj-npr-z0-9]{17}" placeholder="e.g. WBA5R1C50KA000000" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="vinHint">
-          <small class="hint" id="vinHint">With your VIN we can confirm exactly what your car can have.</small>
+          <small class="hint" id="vinHint">Don't have it on you? Leave it blank and send it to us later.</small>
         </label>
       </div>
     </section>
@@ -144,7 +145,7 @@
             <option>Drop-off</option>
             <option>No preference</option>
           </select>
-          <small class="hint">Mobile means we come to your home or work, and it's $50 minimum. The $50 goes towards your job, or covers the trip if your car can't be coded. Drop-off has no minimum.</small>
+          <small class="hint">Mobile means we come to your home or work, and it's $50 minimum. The $50 goes towards your job. It also covers the trip if we come out and the car won't code. Drop-off has no minimum.</small>
           <small class="hint tip" id="dropOffTip" hidden>Most X3s and X4s reject remote start. If you drop yours off, you pay nothing if it doesn't work.</small>
         </label>
         <label class="span2">Message
@@ -225,7 +226,7 @@
 <script src="vehicles.js?v=c4787be7"></script>
 <script src="services.js?v=849f1660"></script>
 <script src="photos.js?v=8313aec9"></script>
-<script src="app.js?v=dbed644d"></script>
+<script src="app.js?v=f6e09fdd"></script>
 <script>
   // If one of the files above didn't load, say so instead of showing an empty form
   var list = document.getElementById("quote-items");

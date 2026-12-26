@@ -791,6 +791,8 @@ h1, h2, .h2 { text-wrap: balance; }
 }
 .confirm-note p { margin: 0; }
 .confirm-note .confirm-note-title { font-weight: 700; margin-bottom: 4px; }
+.confirm-warn { margin: 0 0 16px; background: var(--check-bg); color: var(--check-fg); border-color: var(--check-bd); }
+.linklike { padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
 /* always on screen, so nobody closes the box thinking it has already been sent */
 .confirm-actions {
   position: sticky; bottom: 0; display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap;

@@ -129,10 +129,11 @@ const totalText = (q) => (q.noPrice ? "To be quoted" : `${money(q.total)} AUD${q
 
 // What they pay if the car turns out not to take it
 const payNote = (q) => {
-  const what = q.appsOnly ? "the apps can't be installed on your car" : "your car can't be coded";
-  if (q.where === "mobile") return `If ${what}, you only pay ${money(MOBILE_MIN)} for the trip.`;
-  if (q.where === "drop") return `If ${what}, you pay nothing.`;
-  return `If ${what}, drop-off costs nothing and a mobile visit is ${money(MOBILE_MIN)}.`;
+  const [cant, wont] = q.appsOnly ? ["the apps can't be installed on your car", "the apps won't install"] : ["your car can't be coded", "the car won't code"];
+  if (q.where === "drop") return `If ${cant}, you pay nothing.`;
+  const vin = `If your VIN shows ${cant}, you pay nothing.`; // we'd never make the trip
+  if (q.where === "mobile") return `${vin} The ${money(MOBILE_MIN)} trip is only charged if we come out and ${wont} on the day.`;
+  return `${vin} If ${wont} on the day, drop-off costs nothing and a mobile visit is ${money(MOBILE_MIN)}.`;
 };
 
 // Said when the minimum could change the price: a small job, or one we haven't priced yet
@@ -1220,7 +1221,7 @@ function buildQuotePage() {
   wireRows(root);
 
   // Car details, prefilled from the eligibility checker if the customer used one
-  fill($("qMonth"), MONTHS.map((m, i) => [String(i + 1), m]), "Month…");
+  fill($("qMonth"), [...MONTHS.map((m, i) => [String(i + 1), m]), [UNSURE, "Not sure"]], "Month…");
   fill($("qYear"), yearOptions(), "Year…");
   const chk = load("rc-checker");
   const form = $("quote");
@@ -1228,7 +1229,7 @@ function buildQuotePage() {
   if (chkCar) {
     form.car.value = chkCar;
     const ans = load("rc-car")?.ans || {};
-    if (+ans.month) $("qMonth").value = ans.month;
+    if (+ans.month || ans.month === UNSURE) $("qMonth").value = ans.month;
     if (+ans.year) $("qYear").value = ans.year;
   }
 
@@ -1240,7 +1241,7 @@ function buildQuotePage() {
   form.addEventListener("input", (e) => {
     // the checker puts the build date in the car box too, so it follows the date picked here
     if (e.target === form.qMonth || e.target === form.qYear) {
-      const date = [text(form.qMonth), text(form.qYear)].filter((v) => v !== "-").join(" ");
+      const date = builtText(form);
       form.car.value = form.car.value.replace(/, built (?:[A-Z][a-z]{2} )?\d{4}$/, date && `, built ${date}`);
     }
     const d = Object.fromEntries(KEEP.map((k) => [k, form[k].value]));
@@ -1248,7 +1249,7 @@ function buildQuotePage() {
     if (d.car === chkCar) d.car = "";
     if ([d.qMonth, d.qYear].join() === chkDate) d.qMonth = d.qYear = "";
     store("rc-draft", d);
-    form.car.setCustomValidity(""); // checked again when they press send
+    for (const el of [form.car, form.qMonth, form.qYear]) el.setCustomValidity(""); // checked again when they press send
     form.message.setCustomValidity("");
   });
 
@@ -1318,7 +1319,8 @@ function buildQuotePage() {
   if (params.has("other")) $("qMonth").closest(".qstep").scrollIntoView({ behavior: "instant" }); // "Ask us": skip the price list
 }
 
-function summaryHtml(q) {
+// brief: leaves out what they pay if the car can't be coded, where the page says it right beside the table anyway
+function summaryHtml(q, brief) {
   if (!q.count) return `<p class="muted">Nothing selected yet. Tick at least one item above.</p>`;
   return `
     <table class="sum">
@@ -1331,7 +1333,7 @@ function summaryHtml(q) {
         <tr class="sum-total"><td>Total${q.other && !q.noPrice ? " <small>+ other coding to quote</small>" : ""}</td><td>${q.noPrice ? "To be quoted" : `${money(q.total)} <small>AUD</small>`}</td></tr>
       </tfoot>
     </table>
-    <p class="hint">${q.noPrice ? "We'll reply with a price." : "Estimated price. We confirm your final price from your VIN before booking."} ${minNote(q)} ${payNote(q)}</p>`;
+    <p class="hint">${q.noPrice ? "We'll reply with a price." : "Estimated price. We confirm your final price from your VIN before booking."} ${minNote(q)}${brief ? "" : ` ${payNote(q)}`}</p>`;
 }
 
 function quoteText(q) {
@@ -1340,6 +1342,9 @@ function quoteText(q) {
   const min = q.topUp ? [`- Mobile visit minimum (${money(MOBILE_MIN)}): +${money(q.topUp)}`] : [];
   return [...lines, ...disc, ...min, `Estimated total: ${totalText(q)}`].join("\n");
 }
+
+// The build date on the quote form: "Aug 2020", or "2020" when they aren't sure of the month
+const builtText = (form) => (+form.qYear.value ? [text(form.qMonth), text(form.qYear)].filter((v) => v !== "-" && v !== "Not sure").join(" ") : "");
 
 async function submitQuote(e, form, selection) {
   e.preventDefault();
@@ -1357,7 +1362,10 @@ async function submitQuote(e, form, selection) {
     $("pickErr").scrollIntoView({ behavior: "smooth", block: "start" });
     return;
   }
-  form.car.setCustomValidity(!q.noPrice && !form.car.value.trim() && !vin ? "Tell us your car, or enter your VIN below." : "");
+  // We need the car and its build date, or the VIN, which gives us both
+  form.car.setCustomValidity(!vin && !form.car.value.trim() ? "Tell us your car, or enter your VIN below." : "");
+  form.qMonth.setCustomValidity(!vin && !form.qMonth.value ? "Pick the build month, or Not sure." : "");
+  form.qYear.setCustomValidity(!vin && !form.qYear.value ? "Pick the build year, or enter your VIN." : "");
   form.message.setCustomValidity(q.noPrice && !message && !vin ? "Tell us what you'd like coded, or type your question here." : "");
   if (!form.checkValidity()) {
     form.reportValidity();
@@ -1369,7 +1377,7 @@ async function submitQuote(e, form, selection) {
   const car = data.car.trim();
   // The checker's answers, unless they've since typed a different car: then only its result, with the car it was for
   const chk = load("rc-checker"), sameAsChecked = !chk?.car || car.startsWith(chk.car.replace(/, built .*$/, ""));
-  const built = [text($("qMonth")), text($("qYear"))].filter((v) => v !== "-").join(" ");
+  const built = builtText(form);
   const checked = !chk?.fields ? {} : sameAsChecked ? { ...chk.fields } : { [`Checker result (${chk.service})`]: `${chk.car}: ${chk.verdict}` };
   // They changed the build date after the check: say which date the result was for
   const checkedDate = sameAsChecked && checked["Build date"];
@@ -1388,7 +1396,7 @@ async function submitQuote(e, form, selection) {
     _template: "table",
     _replyto: data.email,
     // Confirmation email FormSubmit sends to the customer (needs the field to be named "email")
-    _autoresponse: autoReply(data.name, q, car),
+    _autoresponse: autoReply(data.name, q, car, data.vin),
     "Name": data.name,
     "email": data.email,
     "Phone": data.phone || "-",
@@ -1409,7 +1417,9 @@ async function submitQuote(e, form, selection) {
   };
 
   track("quote_review");
-  if (!(await confirmQuote(q, data, car, built))) return; // customer chose to go back and edit
+  const answer = await confirmQuote(q, data, car, built);
+  if (answer === "vin") form.vin.focus();
+  if (answer !== true) return; // customer chose to go back and edit
 
   const label = btn.textContent;
   btn.disabled = true;
@@ -1449,13 +1459,13 @@ async function submitQuote(e, form, selection) {
 }
 
 // Keep in step with "Last updated" on terms.html, so each quote records which terms were agreed to
-const TERMS_VERSION = "22 December 2026";
+const TERMS_VERSION = "26 December 2026";
 
 const chargeNote = (q) => (q.appsOnly
   ? `We check your car and its software version from your VIN, and only book you in if the apps are supported. ${payNote(q)}`
   : `You won't be charged for any feature your car already has, or for anything that can't be coded on it. ${payNote(q)}`);
 
-// Review step: shows the request and the eligibility note. Resolves true to send, false to go back.
+// Review step: shows the request and the eligibility note. Resolves true to send, false to go back, "vin" to go and add the VIN.
 function confirmQuote(q, data, car, built) {
   return new Promise((resolve) => {
     const dlg = document.createElement("dialog");
@@ -1466,7 +1476,11 @@ function confirmQuote(q, data, car, built) {
       <div class="confirm-inner">
         <h2 id="confirmTitle">Check and send</h2>
         <p class="muted"><b>Not sent yet.</b> If this looks right, press Confirm and send. Nothing is booked or charged.</p>
-        ${summaryHtml(q)}
+        ${data.vin ? "" : `<div class="confirm-note confirm-warn">
+          <p class="confirm-note-title">You haven't added your VIN</p>
+          <p>You can still send this. We'll need your VIN later to confirm your car and price before we book you in. <button type="button" class="linklike" data-act="vin">Add it now</button></p>
+        </div>`}
+        ${summaryHtml(q, true)}
         <dl class="confirm-details">
           <div><dt>Car</dt><dd>${esc(car || "Not given")}${built && !car.includes(built) ? ` · Built ${esc(built)}` : ""}${data.vin ? ` · VIN ${esc(data.vin.toUpperCase())}` : ""}</dd></div>
           <div><dt>Contact</dt><dd>${esc(data.name)} · ${esc(data.email)}${data.phone ? ` · ${esc(data.phone)}` : ""}</dd></div>
@@ -1487,6 +1501,7 @@ function confirmQuote(q, data, car, built) {
     const done = (ok) => { dlg.close(); dlg.remove(); resolve(ok); };
     dlg.querySelector('[data-act="send"]').addEventListener("click", () => done(true));
     dlg.querySelector('[data-act="back"]').addEventListener("click", () => done(false));
+    dlg.querySelector('[data-act="vin"]')?.addEventListener("click", () => done("vin"));
     dlg.addEventListener("cancel", (e) => { e.preventDefault(); done(false); }); // Escape key
     dlg.showModal();
     dlg.querySelector('[data-act="send"]').focus({ preventScroll: true });
@@ -1494,7 +1509,7 @@ function confirmQuote(q, data, car, built) {
   });
 }
 
-function autoReply(name, q, car) {
+function autoReply(name, q, car, vin) {
   const first = name.trim().split(/\s+/)[0];
   return `Hi ${first},
 
@@ -1502,7 +1517,9 @@ Thanks for requesting a quote from Redline Coding${car ? ` for your ${car}` : ""
 
 ${quoteText(q)}
 
-We'll check your car's eligibility (from your VIN if you gave one) and get back to you within one business day with your final price and available times, either mobile anywhere in Perth or drop-off.
+${vin ? "We'll check your car from your VIN" : `You didn't add your VIN. Please email it to ${CONTACT_EMAIL} when you can. We need it to confirm your car and price before we book you in.
+
+We'll check your car from what you told us`} and get back to you within one business day with ${vin ? "your final price" : "a price"} and available times, either mobile anywhere in Perth or drop-off.
 
 ${chargeNote(q)}
 
@@ -1534,13 +1551,14 @@ function showThanks(form, data, q, car) {
       <p>We've emailed a copy to <b>${esc(data.email)}</b>. If you can't see it, check your spam folder.</p>
       <ol>
         <li>We check ${car ? "your " + esc(car) : "your car"}${data.vin ? " using your VIN" : ""}.</li>
-        <li>We reply within one business day with your final price and available times.</li>
+        <li>We reply within one business day with ${data.vin ? "your final price" : "a price"} and available times.</li>
+        ${data.vin ? "" : `<li>You send us your VIN, so we can confirm your car and price before we book you in. Email it to ${contactLinks()}.</li>`}
       </ol>
       <p class="thanks-note">${chargeNote(q)}</p>
       <p class="thanks-note">Heard nothing after one business day? Email ${contactLinks()}.</p>
     </div>
     <h3 class="sum-head">Your quote</h3>
-    ${summaryHtml(q)}`;
+    ${summaryHtml(q, true)}`;
   const wrap = document.createElement("div"); // keeps the page width and spacing the form had
   wrap.className = "wrap thanks-wrap";
   wrap.append(box);
