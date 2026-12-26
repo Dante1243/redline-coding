@@ -605,6 +605,9 @@ function builtVs(ans, ym) {
   return !y ? null : y !== ry ? Math.sign(y - ry) : m ? Math.sign(m - rm) : null;
 }
 
+// Built in that month or later? No when we can't tell.
+const builtSince = (ans, ym) => [0, 1].includes(builtVs(ans, ym));
+
 // Leaves out versions that weren't being built at the car's build date (vehicles.js `first` and `last`)
 const builtThen = (cars, ans) => cars.filter((c) => !(c.first && builtVs(ans, c.first) === -1) && !(c.last && builtVs(ans, c.last) === 1));
 const isPre = (c) => c.code.includes("pre-LCI"), isFacelift = (c) => c.code.includes("LCI") && !isPre(c);
@@ -613,8 +616,10 @@ const isPre = (c) => c.code.includes("pre-LCI"), isFacelift = (c) => c.code.incl
 const modelOf = (c, modelName) => (modelName === "M models" ? c.label.split(" (")[0].replace(/ (pre-)?facelift/, "") : modelName);
 // "facelift 5 Series", "G20 3 Series"
 const versionOf = (c, modelName) => `${isPre(c) ? "pre-facelift" : isFacelift(c) ? "facelift" : c.code} ${modelOf(c, modelName)}`;
-const isLocked = (ans) => builtVs(ans, "2021-02") === 1; // March 2021 or later
-const LOCKED = "Your car was built in March 2021 or later. BMW locked the coding on cars from that date, so it can't be coded.";
+// "3 Series cars", "X5s"
+const pluralOf = (name) => (/Series$/.test(name) ? `${name} cars` : `${name}s`);
+const isLate = (ans) => builtSince(ans, BMW_CUTOFF); // BMW has locked some cars since then
+const LATE = "BMW has locked the coding on some cars built since March 2021. We'll check yours from your VIN.";
 const CURVED = "The long curved screen means iDrive 8 or newer. BMW locked the coding on those cars, so yours can't be coded.";
 const MENU_ROWS = new Set(Object.values(MENU_VEHICLES).flatMap((models) => Object.values(models).flat()));
 
@@ -624,11 +629,22 @@ function monthName(ym) {
   return new Date(y, m - 1).toLocaleDateString("en-AU", { month: "long", year: "numeric" });
 }
 
+// Does it have the long curved screen, going by its build date? true, false, or null when it could be either
+function hasCurved(c, ans) {
+  const screen = CURVED_SCREEN[c.code];
+  if (!screen || builtVs(ans, screen.from) === -1) return false;
+  return builtSince(ans, screen.all) || null;
+}
+
 // Which iDrive a car has (vehicles.js `idrive7`): 6 or 7, or what's needed to tell: "date", "dash" or "vin"
 function iDriveOf(c, ans) {
   if (!c.idrive7) return 7;
   const from = (rule) => {
     if (typeof rule === "boolean") return rule ? 7 : 6;
+    if (rule.some6) {
+      const [a, b] = rule.some6.map((ym) => builtVs(ans, ym));
+      return a === -1 || b === 1 ? 7 : +ans.year && a !== null && b !== null ? "vin" : "date";
+    }
     const start = builtVs(ans, rule[0]), sure = rule[1] ? builtVs(ans, rule[1]) : -1;
     if (start === -1) return 6;
     if (sure !== null && sure >= 0) return 7;
@@ -644,8 +660,7 @@ function iDriveOf(c, ans) {
 function iDriveWhy(c, modelName, ans) {
   const { digital, dials } = c.idrive7, state = iDriveOf(c, ans);
   const withDash = (cluster) => iDriveOf(c, { ...ans, cluster });
-  const name = (isPre(c) ? "Pre-facelift " : "") + modelOf(c, modelName);
-  const cars = /Series$/.test(name) ? `${name} cars` : `${name}s`;
+  const cars = pluralOf((isPre(c) ? "Pre-facelift " : "") + modelOf(c, modelName));
   if (state === 6) {
     if (withDash("") === 6) return digital ? `${cars} built before ${monthName(digital[0])} have iDrive 6.` : `${cars} have iDrive 6.`;
     return `${cars} with needles on the dash have iDrive 6${dials ? ` if they were built before ${monthName(dials[0])}` : ""}.`;
@@ -656,8 +671,8 @@ function iDriveWhy(c, modelName, ans) {
       : "This car has iDrive 7 if the dash is fully digital. If it has needles, it could have iDrive 6.";
   }
   if (!+ans.year) return "";
-  const [start, sure] = ans.cluster === "no" ? dials : digital;
-  const which = String(digital) === String(dials) ? cars : `${cars} with ${ans.cluster === "no" ? "needles on the dash" : "a digital dash"}`;
+  const rule = ans.cluster === "no" ? dials : digital, [start, sure] = rule.some6 ? [] : rule;
+  const which = String(digital) === String(dials) || !["yes", "no"].includes(ans.cluster) ? cars : `${cars} with ${ans.cluster === "no" ? "needles on the dash" : "a digital dash"}`;
   if (!sure) return `Some ${which} have iDrive 7 and some have iDrive 6. Your VIN shows which one yours has.`;
   return `${which} changed from iDrive 6 to iDrive 7 around ${monthName(start)}${state === "date" ? ", so we need the build month." : ". Your VIN shows which one yours has."}`;
 }
@@ -665,9 +680,14 @@ function iDriveWhy(c, modelName, ans) {
 // For the "Cars we code" page: when this model has iDrive 6
 function iDriveNote({ digital, dials }) {
   if (!digital) return "These have iDrive 6.";
-  if (digital === true) return `Cars with needles on the dash built before ${monthName(dials[0])} have iDrive 6.${dials[1] ? "" : " Some later ones do too."}`;
-  return `Cars built before ${monthName(digital[0])} have iDrive 6.${String(digital) === String(dials) ? "" : " So do later ones with needles on the dash."}`;
+  if (digital === true || digital.some6) return `Cars with needles on the dash built before ${monthName(dials[0])} have iDrive 6.${dials[1] ? "" : " Some later ones do too."}`;
+  return `Cars built before ${monthName(digital[0])} have iDrive 6.${String(digital) === String(dials) ? ""
+    : dials ? ` So do cars with needles on the dash built before ${monthName(dials[0])}.` : " So do later ones with needles on the dash."}`;
 }
+
+const canCode = (c, modelName, ans) => { const r = carReasons([c], modelName, ans); return !r.no.length && !r.mismatch; };
+// Can only connecting to the car settle it? (vehicles.js `onCar`)
+const onlyOnCar = (c, ans) => !!c.onCar && builtVs(ans, c.onCar) !== 1;
 
 // Can these versions of a model be coded? "no" beats "check" beats nothing (yes). info: worth knowing either way.
 // versions: every version of the model. mismatch: set when the car they picked wasn't being built at their build date.
@@ -686,11 +706,10 @@ function carReasons(candidates, modelName, ans, versions = candidates) {
     // A 5 Series, 7 Series, M5 or Supra could be another version in the list. Elsewhere the others are different bodies, like a coupe and a convertible.
     const others = versions.filter((c) => modelOf(c, modelName) === modelOf(candidates[0], modelName));
     const fits = others.some(isFacelift) || modelName === "Supra" ? builtThen(others, ans) : [];
-    const ok = fits.some((c) => !carReasons([c], modelName, ans).no.length);
-    if (ok) lines.push(`If the date is right, pick the ${fits.length > 1 ? `facelift or pre-facelift ${name}` : versionOf(fits[0], modelName)} above.`);
-    else if (candidates.every((c) => c.firstGen)) lines.push("Check the model and the build date.");
-    else if (isLocked(ans) && !picked) return { no: [LOCKED], check, info, live: [] };
-    else if (isLocked(ans)) lines.push("If the date is right, your car can't be coded. BMW locked the coding on cars built from March 2021.");
+    const other = fits.find((c) => canCode(c, modelName, { ...ans, cluster: "" })), ok = !!other;
+    if (ok) lines.push(`If the date is right, pick the ${fits.some(isFacelift) && fits.some(isPre) ? `facelift or pre-facelift ${name}` : versionOf(other, modelName)} above.`);
+    else if (isLate(ans) && fits.length) lines.push(`If the date is right, yours is a newer ${name}. BMW locked the coding on those, so it ${cant}.`);
+    else if (isLate(ans) || candidates.every((c) => c.firstGen)) lines.push("Check the model and the build date.");
     else if (fits.length) lines.push(`If the date is right, yours is the ${versionOf(fits[0], modelName)}, which ${cant}.`);
     else if (picked) lines.push(`If the date is right, yours is an older ${name}, which ${cant}.`);
     else return { no: [`${/^[8MX]/.test(name) ? "An" : "A"} ${name} built in ${when} is an older model.`], check, info, live: [] };
@@ -705,20 +724,37 @@ function carReasons(candidates, modelName, ans, versions = candidates) {
     no.push(possible[0].note);
     return { no, check, info, live };
   }
-  if (ans.cluster === "curved" && !isLocked(ans)) {
-    if (builtVs(ans, "2021-02") === null) return { no: [CURVED], check, info, live };
-    return { no, check, info, live: [], mismatch: { title: "Build date and dash don't match", ok: true,
-      lines: ["BMW didn't fit the long curved screen to any car until mid-2021.", "Check the build date and the dash."] } };
+  // The long curved screen is iDrive 8 or newer, which BMW locked
+  const flat = ans.cluster === "yes" || ans.cluster === "no";
+  const codable = candidates.filter((c) => c.status !== "excluded"); // whatever the build date
+  const name = codable.length === 1 ? modelOf(codable[0], modelName) : modelName;
+  const plural = name === "M models" ? name : pluralOf((codable.every(isPre) ? "Pre-facelift " : "") + name);
+  const curved = live.map((c) => hasCurved(c, ans));
+  const months = (key, cars = live) => cars.map((c) => CURVED_SCREEN[c.code]?.[key]).filter(Boolean).sort().map(monthName);
+  const dashMismatch = (...lines) => ({ no, check, info, live: [], mismatch: { title: "Build date and dash don't match", ok: true, lines } });
+  if (ans.cluster === "curved") {
+    if (curved.some((x) => x !== false)) return { no: [CURVED], check, info, live };
+    const [from] = months("from", codable);
+    if (!from) return dashMismatch(`${plural} never had the long curved screen.`, "Check the model and the dash.");
+    // the 4 Series Gran Coupe had it before the coupe and convertible, so say which one this is about
+    const who = candidates.length === 1 && modelName === "4 Series" ? `The ${versionOf(live[0], modelName)}` : plural;
+    return dashMismatch(`${who} didn't have the long curved screen until ${from}.`, "Check the build date and the dash.");
   }
+  if (curved.every((x) => x === true)) {
+    if (flat) return dashMismatch(`All ${plural} built from ${months("all").at(-1)} have the long curved screen.`, "Check the build date and the dash.");
+    return { no: [`${plural} built from ${months("all").at(-1)} have the long curved screen (iDrive 8 or newer). BMW locked the coding on those, so yours can't be coded.`], check, info, live };
+  }
+  live = live.filter((c, i) => curved[i] !== true);
+  const dashTells = !!+ans.year && !flat && curved.includes(null);
   // Built in the year of the facelift, but we don't have the month
   let needMonth = live.some((c) => [isFacelift(c) && c.first, isPre(c) && c.last].some((ym) => ym && ym.startsWith(ans.year) && ans.year && builtVs(ans, ym) === null));
   if (needMonth) check.push(`The facelift arrived during ${ans.year}, so we need the build month to know which version you have.`);
-  const mixed = live.length < possible.length || (candidates.length > 1 && candidates.some((c) => c.overlap));
+  const mixed = live.length < possible.length || (candidates.length > 1 && candidates.some((c) => c.overlap) && !isLate(ans));
   if (mixed) check.push(`We can code some ${modelName === "M models" ? "M models" : modelName + " versions"} but not others. Your VIN shows which one you have.`);
 
   const drives = live.map((c) => iDriveOf(c, ans)), all = (d) => drives.every((x) => x === d);
   const whys = [...new Set(live.map((c, i) => (drives[i] === 7 ? "" : iDriveWhy(c, modelName, ans))))];
-  const needDash = all("dash");
+  const needDash = all("dash") || dashTells;
   if (all(6)) {
     const why = whys.length === 1 ? whys[0] : "This car has iDrive 6.";
     if (menu) check.push(`${why} We'll confirm the ticked features from your VIN.`);
@@ -728,25 +764,26 @@ function carReasons(candidates, modelName, ans, versions = candidates) {
     if (why) check.push(`${why} ${menu ? "iDrive 6 cars can only have some of the features." : "Remote start needs iDrive 7."}`);
     if (+ans.year && all("date")) needMonth = true;
   }
-  if (!no.length) for (const c of live) if (c.note) (c.status === "conditional" ? check : info).push(c.note);
+  const { note, onCar, status } = live[0]; // only worth saying when it's about every version this could be
+  if (!no.length && note && live.every((c) => c.note === note) && (!onCar || onlyOnCar(live[0], ans))) (status === "conditional" ? check : info).push(note);
 
-  const cutoff = live.find((c) => c.cutoff)?.cutoff;
-  if (cutoff) {
-    const y = ans.year, m = ans.month;
-    if (!y || y === UNSURE) {
+  if (live.some((c) => c.cutoff)) {
+    if (!+ans.year) {
       // a pre-facelift car is always old enough, so the date only matters if it decides the iDrive
       if (!live.every((c) => isPre(c)) || !(all(6) || all(7)))
-        check.push(`We need the build date. ${menu || all(7) ? "Anything from February 2021 or earlier qualifies. " : ""}It's on the sticker in the driver's door jamb.`);
-    } else if (+y > cutoff.year || (+y === cutoff.year && m && m !== UNSURE && +m >= cutoff.month)) {
-      no.push(LOCKED);
-    } else if (+y === cutoff.year && (!m || m === UNSURE)) {
-      check.push("Your car was built in 2021. January and February 2021 builds qualify, but March onwards don't. Please check the build month.");
+        check.push(`We need the build date. ${menu || all(7) ? "Cars built before March 2021 qualify, and later ones need a VIN check. " : ""}It's on the sticker in the driver's door jamb.`);
+    } else if (builtVs(ans, BMW_CUTOFF) === null) {
+      check.push("Cars built from March 2021 need a VIN check, so we need the build month.");
       needMonth = true;
+    } else if (dashTells) {
+      check.push(`Some ${plural} built from ${months("from")[0]} have the long curved screen (iDrive 8), and BMW locked the coding on those. If yours has two separate screens, we'll check it from your VIN.`);
+    } else if (isLate(ans)) {
+      check.push(LATE);
     }
   }
   // several versions can share a reason: say it once
   return { no: [...new Set(no)], check: [...new Set(check)], info: [...new Set(info)], live, needMonth, needDash,
-    some: menu && live.every((c, i) => drives[i] === 6 || c.status === "conditional") };
+    some: menu && live.every((c, i) => drives[i] === 6 || c.some) };
 }
 
 // Which Coding Menu features a car can have, given the versions it could be and its equipment answers
@@ -799,7 +836,7 @@ function dashPictures(pick) {
     </div>
     ${pick ? `<button type="button" class="dash-none" data-dash="no">Neither, mine has dials with needles</button>` : ""}
     <p>Cars with needles on the dash, and some older ones with two screens, can have iDrive 6. Your build date or VIN settles it.</p>
-    <p class="dash-credit">iDrive 8 photo: <a href="https://commons.wikimedia.org/wiki/File:BMW_G20_LCI_Sensatec_Perforated_Cognac_(2).jpg" target="_blank" rel="noopener">Damian B Oh</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>, cropped.</p>`;
+    <p class="dash-credit">iDrive 7 photo: <a href="https://commons.wikimedia.org/wiki/File:2019_BMW_X5_30d_M_Sport_3.0_Interior.jpg" target="_blank" rel="noopener">Vauxford</a>. iDrive 8 photo: <a href="https://commons.wikimedia.org/wiki/File:BMW_G20_LCI_Sensatec_Perforated_Cognac_(2).jpg" target="_blank" rel="noopener">Damian B Oh</a>. Both <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>, cropped.</p>`;
 }
 
 // The "?" in a page's own text (<span data-ask>, with any words to put before it): the pictures open under that paragraph
@@ -955,12 +992,12 @@ function buildChecker() {
   }
 
   // Remote start only asks about the dash when it decides the answer, so nobody else gets the extra question:
-  // the iDrive depends on it, or they don't know the build date (the curved screen is always too new)
+  // the iDrive depends on it, or it could have the long curved screen
   function showDash() {
     if (svc.menu || !dash) return;
     const ans = { ...answers(), cluster: "" };
-    const cars = make.value === "BMW" && !isLocked(ans) ? builtThen(candidates(), ans).filter((c) => c.status !== "excluded") : [];
-    ask.hidden = !cars.some((c) => dash.value === "curved" || ans.year === UNSURE || (ans.year && iDriveOf(c, ans) === "dash"));
+    const cars = make.value === "BMW" ? builtThen(candidates(), ans).filter((c) => c.status !== "excluded" && hasCurved(c, ans) !== true) : [];
+    ask.hidden = !cars.some((c) => dash.value === "curved" || (ans.year && (hasCurved(c, ans) === null || iDriveOf(c, ans) === "dash")));
     if (ask.hidden) showHelp(false);
   }
 
@@ -974,11 +1011,11 @@ function buildChecker() {
     if (!cars.length) return "";
     const lines = [];
     const menuOk = (c) => Object.values(MENU_VEHICLES[make.value] || {}).flat()
-      .some((m) => sameCar(m.code, c.code) && !carReasons([m], model.value, ans).no.length);
+      .some((m) => sameCar(m.code, c.code) && canCode(m, model.value, ans));
     if (!svc.menu && year && cars.every(menuOk))
       lines.push(`It can still have features from the <a href="coding-menu.html#check">Coding Menu</a>.`);
-    const locked = isLocked(ans) || ans.cluster === "curved" || cars.every((c) => /^(G80|G82|G83|G26)/.test(c.code));
-    if (make.value === "BMW" && locked && !cars.some((c) => c.noApps))
+    // the first cars with the long curved screen
+    if (cars.some((c) => CURVED_SCREEN[c.code]?.apps && builtVs(ans, CURVED_SCREEN[c.code].apps) !== 1 && (ans.cluster === "curved" || hasCurved(c, ans))))
       lines.push(`Some cars BMW has locked can still have our <a href="idrive-apps.html">iDrive Apps</a>.`);
     return lines.map((l) => `<p>${l}</p>`).join("");
   }
@@ -1069,8 +1106,8 @@ function buildChecker() {
     else if (mismatch) { cls = "check"; title = mismatch.title || "Car and build date don't match"; }
     else if (check.length) {
       cls = "check";
-      const onCar = cars.length > 0 && cars.every((c) => c.onCar);
-      const last = check.filter((t) => !(onCar && cars.some((c) => c.note === t))).length === 1; // one thing left to settle
+      const onCar = cars.length > 0 && cars.every((c) => onlyOnCar(c, answers()));
+      const last = check.filter((t) => !cars.some((c) => c.note === t)).length <= 1; // one thing left to settle
       if (last && needMonth && !bm.value) title = "Add your build month above";
       else if (last && needDash && !dash.value) title = "Choose your dash above";
       else if (onCar) title = "We can only tell once we're connected to your car";

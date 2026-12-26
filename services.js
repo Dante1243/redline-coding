@@ -101,7 +101,7 @@ const REQUIREMENTS = {
 // more: an extra link under the description, [address, text].
 // closeUp: the photo is a close-up of a small button or badge, so it shows smaller when the row is opened.
 // addOn: cheaper when booked with a service. noDeal: not part of the 3-for / all-of-them deals.
-// Every feature also needs a build date before March 2021 (checked per model).
+// Every feature also needs a car BMW hasn't locked (checked per model and build date).
 // idrive6: it also works on cars with iDrive 6: true = all of them, or a list of chassis. Without it the feature needs iDrive 7.
 //   Same list as the workshop app (IDrive6 in Catalog.cs).
 // only: shown under the name when a feature is for a few models only.
@@ -109,12 +109,12 @@ const REQUIREMENTS = {
 //   needs: instead of a state, extra REQUIREMENTS keys on those chassis.
 //   on: the chassis it applies to. except: it applies to every chassis but these. The first one that matches is used.
 //   They come from BimmerCode's supported-vehicles lists (the options it offers on each generation) and the modules in cars we've coded.
-const CARS_3_4 = ["G20", "G21", "G22", "G23"];
+const CARS_3_4 = ["G20", "G21", "G22", "G23", "G26"];
 const CARS_5 = ["G30/G31 LCI", "G30/G31 pre-LCI"];
 const CARS_1_2 = ["F40", "F44"];
 const CARS_X1_X2 = ["F48", "F39"];
 const CARS_OLDER_BODY = ["G30/G31 pre-LCI", "F90 pre-LCI", "G11/G12 pre-LCI", "G01", "G02", "F97", "F98"]; // BDC_BODY2 body controller
-const CARS_ACC_NEEDS_DAP = [...CARS_3_4, "G05", "G06", "G07", "F95", "F96"]; // the module for ACC distance only comes with Driving Assistant Professional
+const CARS_ACC_NEEDS_DAP = [...CARS_3_4, "G80", "G82/G83", "G05", "G06", "G07", "F95", "F96"]; // the module for ACC distance only comes with Driving Assistant Professional
 const NOT_X1_X2 = { on: CARS_X1_X2, state: "no", why: "Not available on the X1 or X2" };
 const FEATURES = [
   { id: "heated-seats", group: "Comfort", name: "Automatic heated seats", price: 79, icon: "seat", needs: ["heated"], limits: [NOT_X1_X2],
@@ -136,7 +136,7 @@ const FEATURES = [
       { on: CARS_5, state: "maybe", why: "Sport Plus only, on some 5 Series. We'll check yours" },
       { except: [...CARS_3_4, ...CARS_5], state: "no", why: "3 Series and 4 Series only" } ],
     desc: "Adds Sport Plus and Comfort Plus to your drive mode button, for a sharper or softer drive than the standard modes.",
-    note: "We offer this on the 3 Series (G20, G21) and 4 Series (G22, G23). Changes throttle, steering and gearbox response. The ride only gets firmer or softer if your car has adaptive suspension." },
+    note: "We offer this on the 3 Series (G20, G21) and 4 Series (G22, G23, G26). Changes throttle, steering and gearbox response. The ride only gets firmer or softer if your car has adaptive suspension." },
   { id: "default-mode", group: "Driving", name: "Default driving mode", price: 15, icon: "dial", needs: [], idrive6: true, img: ["feat-default-mode"],
     desc: "Choose the driving mode your car starts in every time, such as Sport, Sport Individual or Eco Pro, so you don't have to press the mode button on every drive.",
     note: "It can be any mode your car has. Tell us which one you want when you book." },
@@ -148,7 +148,7 @@ const FEATURES = [
       { on: [...CARS_1_2, ...CARS_X1_X2, ...CARS_OLDER_BODY, "G29"], state: "no", why: "Not available on this model" },
       { on: CARS_ACC_NEEDS_DAP, needs: ["dap"] } ],
     desc: "You still set your distance on the steering wheel, but Active Cruise Control treats it as a target and adjusts the gap to suit the conditions. It can close up in stop-start traffic and increase the distance in wet weather. Switch it on or off any time in iDrive.",
-    note: "Shows up in iDrive under Speed Assistant as \"Adjust distance acc. to situation\". The 3 Series, 4 Series, X5, X6 and X7 also need Driving Assistant Professional. Needs BMW software from late 2020 or newer. Not available on the 1 Series, 2 Series Gran Coupe, X1 to X4 or Z4." },
+    note: "Shows up in iDrive under Speed Assistant as \"Adjust distance acc. to situation\". The 3 Series, 4 Series, M3, M4, X5, X6 and X7 also need Driving Assistant Professional. Needs BMW software from late 2020 or newer. Not available on the 1 Series, 2 Series Gran Coupe, X1 to X4 or Z4." },
   { id: "speed-limit-chime", group: "Safety", name: "Speed limit change sound", price: 10, icon: "alert", needs: ["sli"], img: ["feat-speed-limit-chime"],
     limits: [NOT_X1_X2, { on: CARS_OLDER_BODY, state: "maybe", why: "We'll confirm it on your model" }],
     desc: "Plays a short chime when the speed limit changes. Switch it on or off any time in iDrive.",
