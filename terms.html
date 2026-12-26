@@ -4,6 +4,7 @@
 <!-- Google tag (gtag.js) -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-E07F1L9CG0"></script>
 <script>
+  window['ga-disable-G-E07F1L9CG0'] = location.hostname !== 'redlinecoding.com.au'; // don't count our own test copies
   window.dataLayer = window.dataLayer || [];
   function gtag(){dataLayer.push(arguments);}
   gtag('js', new Date());
@@ -20,7 +21,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="styles.css?v=72037e84">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="site.webmanifest">
@@ -65,7 +66,7 @@
               <a href="/#how">How it works</a>
               <a href="cars.html">Cars we code</a>
               <a href="/#faq">FAQ</a>
-              <a href="enquire.html">Get a quote</a>
+              <a href="enquire.html" data-quote="">Get a quote</a>
             </div>
           </div>
         </div>
@@ -73,9 +74,13 @@
 
 <header class="hero hero-slim" id="top">
   <div class="wrap">
+    <!--prerender:crumbs--><div id="crumbs">
+    <nav class="crumbs" aria-label="Breadcrumb">
+      <a href="/">Home</a><span aria-hidden="true">/</span><span aria-current="page">Terms</span>
+    </nav></div><!--/prerender:crumbs-->
     <p class="eyebrow">Terms</p>
     <h1>How bookings work.</h1>
-    <p class="lede">The simple rules for quotes, bookings and payment, so we're both on the same page before we start.</p>
+    <p class="lede">The rules for quotes, bookings, cancelling and payment.</p>
   </div>
 </header>
 
@@ -87,13 +92,21 @@
   <h2>Quotes and eligibility</h2>
   <ul>
     <li>Prices on this website are estimates. We confirm your final price from your VIN before anything is booked.</li>
-    <li>We check your car's eligibility first. You won't be charged for a feature your car already has, or for anything that can't be coded on it.</li>
+    <li>We check your car's eligibility first. You won't be charged for a feature your car already has, or for anything that can't be coded on it. The mobile minimum below still applies.</li>
     <li>Some cars can only be fully checked once we're connected. If a feature turns out not to work on your car, it comes off the bill.</li>
+  </ul>
+
+  <h2>Mobile visits and drop-off</h2>
+  <ul>
+    <li>Mobile visits are $50 minimum. It's included in your price, so a job of $50 or more costs the same mobile or drop-off.</li>
+    <li>If we come out and your car can't be coded, you pay the $50 for the trip. This covers a car that rejects the coding, a weak battery, an existing fault, or a car that's different from what you told us.</li>
+    <li>You don't pay the $50 if the problem is on our side, for example our equipment fails or we made a mistake when we checked your car.</li>
+    <li>Drop-off has no minimum. If your car can't be coded, you pay nothing.</li>
   </ul>
 
   <h2>Confirming and cancelling</h2>
   <ul>
-    <li>If you need to cancel or move your booking, please give us at least 24 hours' notice. There's no cancellation fee. We rely on good faith on both sides.</li>
+    <li>If you need to cancel or move your booking, please give us at least 24 hours' notice. There's no cancellation fee.</li>
     <li>For mobile jobs, we'll message you about 2 hours before to confirm. If we don't hear back within an hour, we won't come out, and you're welcome to rebook.</li>
     <li>If we ever need to cancel or run late, we'll let you know as early as we can.</li>
   </ul>
@@ -111,18 +124,18 @@
   <ul>
     <li>We code through the car's diagnostic (OBD) port. Nothing is added or rewired.</li>
     <li>We back up your car's factory setup before changing anything, so it can be restored at any time.</li>
-    <li>If it isn't safe to keep coding, for example because the battery voltage won't hold or there's an existing fault, we'll stop and talk to you first. You won't pay for anything that wasn't done.</li>
+    <li>If it isn't safe to keep coding, for example because the battery voltage won't hold or there's an existing fault, we'll stop and talk to you first. You won't pay for anything that wasn't done, apart from the $50 for a mobile visit.</li>
   </ul>
 
   <h2>Payment</h2>
-  <p>Payment is due on the day, once the work is done and you've seen it working. No fix, no fee: you only pay for the features that are working on your car. We'll confirm how you can pay when we book.</p>
+  <p>Payment is due on the day, once the work is done and you've seen it working. You only pay for the features that are working on your car, with a $50 minimum for mobile visits. We'll confirm how you can pay when we book.</p>
 
   <h2>BMW updates and re-coding</h2>
   <p>A dealer software update or a BMW over-the-air update can reset coding. If that happens within 3 months of your job, we'll re-code it free. After that, re-coding is half the original price. We can also return your car to its factory settings from the backup whenever you ask.</p>
 
   <h2>iDrive apps</h2>
   <ul>
-    <li>The iDrive apps are free, open-source community software. BMW doesn't make or support them, and we don't sell them. You pay for our time installing and setting them up.</li>
+    <li>The iDrive apps are free, open-source community software. BMW doesn't make or support them, and we don't sell them. You pay for our time installing and setting them up. If they can't be installed on your car, you don't pay for the install, only the $50 if we came to you.</li>
     <li>Installing them goes further than normal coding: we change the head unit's software so the apps can run. We back up your car first, and we can undo it whenever you ask.</li>
     <li>A dealer or over-the-air BMW software update can remove the apps. Reinstalling them after an update is a separate paid job. The free 3-month re-code above doesn't cover iDrive apps.</li>
   </ul>
@@ -137,7 +150,7 @@
   <p>We take care with every car, back it up first and follow a set procedure. If something goes wrong because of our work, tell us and we'll put it right. We aren't responsible for faults that were already there, problems caused by a weak battery or electrical fault we weren't told about, or changes made later by someone else, including dealer or over-the-air updates. Nothing in these terms limits your rights under the Australian Consumer Law.</p>
 
   <h2>Photos and videos</h2>
-  <p>We'd love to share our work. We'll only post photos or videos of your car with your OK, and we never show your number plate or VIN.</p>
+  <p>We'll only post photos or videos of your car with your OK, and we never show your number plate or VIN.</p>
 
   <h2>Your details</h2>
   <p>How we handle your details is explained in our <a href="privacy.html">privacy policy</a>.</p>
@@ -145,7 +158,7 @@
   <h2>Questions</h2>
   <p>Ask us anything about these terms through the <a href="enquire.html?other=1">quote page</a>, or reply to any email from us.</p>
 
-  <p class="updated">Last updated December 2026.</p>
+  <p class="updated">Last updated 22 December 2026.</p>
 </main>
 
 <!--prerender:site-footer--><div id="site-footer">
@@ -156,7 +169,8 @@
             <div class="foot-about">
               <p class="foot-brand">REDLINE <b>CODING</b></p>
               <p>Independent BMW coding in Perth. We switch on factory features already in your car's software. Mobile across Perth, or drop-off.</p>
-              <a class="btn btn-primary btn-sm" href="enquire.html">Get a quote</a>
+              <a class="btn btn-primary btn-sm" href="enquire.html" data-quote="">Get a quote</a>
+              <p class="foot-contact">Email <a href="mailto:redlinecodingperth@gmail.com">redlinecodingperth@gmail.com</a> or message <a href="https://www.instagram.com/redlinecodingperth/" target="_blank" rel="noopener">@redlinecodingperth</a> on Instagram.</p>
               <div class="foot-social">
                 <a href="https://www.instagram.com/redlinecodingperth/" target="_blank" rel="noopener" aria-label="Redline Coding on Instagram" title="Instagram"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"></rect><circle cx="12" cy="12" r="4"></circle><circle cx="17.5" cy="6.5" r="1.2" fill="currentColor" stroke="none"></circle></svg></a>
                 <a href="https://www.tiktok.com/@redline.coding" target="_blank" rel="noopener" aria-label="Redline Coding on TikTok" title="TikTok"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"></path></svg></a>
@@ -174,7 +188,7 @@
               <a href="/#about">About</a>
               <a href="cars.html">Cars we code</a>
               <a href="/#faq">FAQ</a>
-              <a href="enquire.html">Get a quote</a>
+              <a href="enquire.html" data-quote="">Get a quote</a>
               <a href="privacy.html">Privacy</a>
               <a href="terms.html">Terms</a>
             </div>
@@ -184,8 +198,9 @@
         </div>
       </footer></div><!--/prerender:site-footer-->
 
-<script src="vehicles.js"></script>
-<script src="services.js"></script>
-<script src="app.js"></script>
+<script src="vehicles.js?v=4751cbc3"></script>
+<script src="services.js?v=bc37b852"></script>
+<script src="photos.js?v=36443475"></script>
+<script src="app.js?v=2c537c05"></script>
 </body>
 </html>

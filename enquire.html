@@ -4,6 +4,7 @@
 <!-- Google tag (gtag.js) -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-E07F1L9CG0"></script>
 <script>
+  window['ga-disable-G-E07F1L9CG0'] = location.hostname !== 'redlinecoding.com.au'; // don't count our own test copies
   window.dataLayer = window.dataLayer || [];
   function gtag(){dataLayer.push(arguments);}
   gtag('js', new Date());
@@ -29,12 +30,15 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="styles.css?v=72037e84">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="icon" href="media/icon-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="site.webmanifest">
 <meta name="apple-mobile-web-app-title" content="Redline">
+<script type="application/ld+json">
+{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://redlinecoding.com.au/"}, {"@type": "ListItem", "position": 2, "name": "Get a quote", "item": "https://redlinecoding.com.au/enquire.html"}]}
+</script>
 </head>
 <body data-page="quote">
 
@@ -76,7 +80,7 @@
               <a href="/#how">How it works</a>
               <a href="cars.html">Cars we code</a>
               <a href="/#faq">FAQ</a>
-              <a href="enquire.html">Get a quote</a>
+              <a href="enquire.html" data-quote="">Get a quote</a>
             </div>
           </div>
         </div>
@@ -84,29 +88,33 @@
 
 <header class="hero hero-slim" id="top">
   <div class="wrap">
+    <!--prerender:crumbs--><div id="crumbs">
+    <nav class="crumbs" aria-label="Breadcrumb">
+      <a href="/">Home</a><span aria-hidden="true">/</span><span aria-current="page">Get a quote</span>
+    </nav></div><!--/prerender:crumbs-->
     <p class="eyebrow">Get a quote</p>
     <h1>Build your quote.</h1>
     <p class="lede">Choose what you'd like coded and send it through. We'll confirm your price from your VIN and reply within one business day.</p>
+    <p class="hero-contact">Just have a question? Email <a href="mailto:redlinecodingperth@gmail.com">redlinecodingperth@gmail.com</a> or message <a href="https://www.instagram.com/redlinecodingperth/" target="_blank" rel="noopener">@redlinecodingperth</a> on Instagram.</p>
   </div>
 </header>
 
 <main>
-  <form id="quote" class="wrap quote-form" novalidate>
+  <form id="quote" class="wrap quote-form" novalidate onsubmit="return false">
 
     <div class="quote-main">
 
     <section class="card qstep">
       <h2 class="h2">1. What would you like?</h2>
       <p class="muted">Tick everything you're interested in.</p>
+      <p class="pick-err" id="pickErr" role="alert" hidden>Tick at least one item, or add your VIN or a message below.</p>
       <div id="quote-items"></div>
-      <p class="pick-err" id="pickErr" hidden>Please tick at least one item.</p>
     </section>
 
     <section class="card qstep">
       <h2 class="h2">2. Your car</h2>
-      <div id="checkerNote" hidden></div>
       <div class="grid">
-        <label class="span2">Car
+        <label class="span2">Car (or give us your VIN below)
           <input name="car" maxlength="80" placeholder="e.g. 2020 BMW 330i" autocomplete="off">
         </label>
         <label>Build date (optional)
@@ -117,8 +125,8 @@
           <small class="hint">It's on the sticker inside the driver's door jamb.</small>
         </label>
         <label>VIN (optional, 17 characters)
-          <input name="vin" maxlength="17" pattern="[A-HJ-NPR-Za-hj-npr-z0-9]{17}" placeholder="e.g. WBA5R1C50KA000000" autocomplete="off">
-          <small class="hint">With your VIN we can confirm exactly what your car can have.</small>
+          <input name="vin" pattern="[A-HJ-NPR-Za-hj-npr-z0-9]{17}" placeholder="e.g. WBA5R1C50KA000000" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="vinHint">
+          <small class="hint" id="vinHint">With your VIN we can confirm exactly what your car can have.</small>
         </label>
       </div>
     </section>
@@ -127,22 +135,25 @@
       <h2 class="h2">3. Your details</h2>
       <div class="grid">
         <label>Full name *<input name="name" maxlength="80" required autocomplete="name"></label>
-        <label>Email *<input name="email" type="email" maxlength="120" required autocomplete="email"></label>
-        <label>Phone<input name="phone" type="tel" maxlength="20" autocomplete="tel"></label>
+        <label>Email *<input name="email" type="email" maxlength="120" required autocomplete="email" pattern="[^@\s]+@[^@\s]+\.[A-Za-z]{2,}" title="e.g. name@gmail.com"></label>
+        <label>Phone (optional)<input name="phone" type="tel" maxlength="20" autocomplete="tel"><small class="hint">In case our email doesn't reach you.</small></label>
         <label>Suburb<input name="location" maxlength="60" autocomplete="address-level2" placeholder="e.g. Joondalup"></label>
         <label class="span2">Where would you like it done?
           <select name="service">
-            <option>Mobile (at my home or work)</option>
+            <option value="Mobile (at my home or work)">Mobile</option>
             <option>Drop-off</option>
             <option>No preference</option>
           </select>
+          <small class="hint">Mobile means we come to your home or work, and it's $50 minimum. The $50 goes towards your job, or covers the trip if your car can't be coded. Drop-off has no minimum.</small>
+          <small class="hint tip" id="dropOffTip" hidden>Most X3s and X4s reject remote start. If you drop yours off, you pay nothing if it doesn't work.</small>
         </label>
         <label class="span2">Message
           <textarea name="message" rows="3" maxlength="1500" placeholder="Anything else we should know? Preferred days or times?"></textarea>
+          <small class="hint">If you ticked a cluster style, start-up badge, start-up animation, default driving mode or start/stop, tell us which one you'd like.</small>
         </label>
         <label class="span2 agree">
           <input type="checkbox" name="agree" required>
-          <span>I've read and agree to the <a href="terms.html" target="_blank" rel="noopener">booking terms</a> and <a href="privacy.html" target="_blank" rel="noopener">privacy policy</a>. *</span>
+          <span>I've read and agree to the <a href="terms.html">booking terms</a> and <a href="privacy.html">privacy policy</a>. *</span>
         </label>
       </div>
       <input type="text" name="_honey" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
@@ -160,15 +171,14 @@
     <section class="card qstep" id="summary">
       <h2 class="h2">Your quote</h2>
       <div id="quote-summary"></div>
-      <button class="btn btn-primary" type="submit" id="submitBtn">Send quote request</button>
+      <button class="btn btn-primary" type="submit" id="submitBtn">Check and send</button>
       <p id="formStatus" class="status" role="status" aria-live="polite"></p>
       <ul class="assure">
-        <li>No fix, no fee</li>
+        <li>No fix, no fee on drop-off</li>
         <li>Not charged for features your car already has</li>
-        <li>You only pay once it's working</li>
         <li>Mobile across Perth, or drop-off</li>
       </ul>
-      <p class="fine">We only use your details to reply to your quote request. <a href="privacy.html">Privacy</a></p>
+      <p class="fine">We use your details to reply to your quote and, if you book, to do the job. <a href="privacy.html">Privacy</a></p>
     </section>
     </aside>
 
@@ -183,7 +193,8 @@
             <div class="foot-about">
               <p class="foot-brand">REDLINE <b>CODING</b></p>
               <p>Independent BMW coding in Perth. We switch on factory features already in your car's software. Mobile across Perth, or drop-off.</p>
-              <a class="btn btn-primary btn-sm" href="enquire.html">Get a quote</a>
+              <a class="btn btn-primary btn-sm" href="enquire.html" data-quote="">Get a quote</a>
+              <p class="foot-contact">Email <a href="mailto:redlinecodingperth@gmail.com">redlinecodingperth@gmail.com</a> or message <a href="https://www.instagram.com/redlinecodingperth/" target="_blank" rel="noopener">@redlinecodingperth</a> on Instagram.</p>
               <div class="foot-social">
                 <a href="https://www.instagram.com/redlinecodingperth/" target="_blank" rel="noopener" aria-label="Redline Coding on Instagram" title="Instagram"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"></rect><circle cx="12" cy="12" r="4"></circle><circle cx="17.5" cy="6.5" r="1.2" fill="currentColor" stroke="none"></circle></svg></a>
                 <a href="https://www.tiktok.com/@redline.coding" target="_blank" rel="noopener" aria-label="Redline Coding on TikTok" title="TikTok"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"></path></svg></a>
@@ -201,7 +212,7 @@
               <a href="/#about">About</a>
               <a href="cars.html">Cars we code</a>
               <a href="/#faq">FAQ</a>
-              <a href="enquire.html">Get a quote</a>
+              <a href="enquire.html" data-quote="">Get a quote</a>
               <a href="privacy.html">Privacy</a>
               <a href="terms.html">Terms</a>
             </div>
@@ -211,8 +222,17 @@
         </div>
       </footer></div><!--/prerender:site-footer-->
 
-<script src="vehicles.js"></script>
-<script src="services.js"></script>
-<script src="app.js"></script>
+<script src="vehicles.js?v=4751cbc3"></script>
+<script src="services.js?v=bc37b852"></script>
+<script src="photos.js?v=36443475"></script>
+<script src="app.js?v=2c537c05"></script>
+<script>
+  // If one of the files above didn't load, say so instead of showing an empty form
+  var list = document.getElementById("quote-items");
+  if (list && !list.querySelector(".item")) {
+    list.innerHTML = '<p>This list didn\'t load. Please refresh the page, or email <a href="mailto:redlinecodingperth@gmail.com">redlinecodingperth@gmail.com</a> with your car and what you\'d like coded.</p>';
+    document.getElementById("submitBtn").disabled = true;
+  }
+</script>
 </body>
 </html>

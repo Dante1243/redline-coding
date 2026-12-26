@@ -4,6 +4,7 @@
 <!-- Google tag (gtag.js) -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-E07F1L9CG0"></script>
 <script>
+  window['ga-disable-G-E07F1L9CG0'] = location.hostname !== 'redlinecoding.com.au'; // don't count our own test copies
   window.dataLayer = window.dataLayer || [];
   function gtag(){dataLayer.push(arguments);}
   gtag('js', new Date());
@@ -13,24 +14,24 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>BMW Remote Start Coding in Perth | Redline Coding</title>
-<meta name="description" content="Factory remote engine start (1CR) for BMW and Toyota Supra in Perth. Start your car from the key fob. Mobile or drop-off, from $199. No fix, no fee.">
+<meta name="description" content="Factory remote engine start (1CR) for BMW in Perth. Start your car from the key fob. From $199, mobile or drop-off. We check your car from its VIN first.">
 <meta property="og:title" content="BMW Remote Start Coding in Perth | Redline Coding">
-<meta property="og:description" content="Factory remote engine start for eligible BMW and Toyota Supra models. Mobile across Perth, from $199.">
+<meta property="og:description" content="Factory remote engine start for eligible BMW models. Mobile across Perth, from $199.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://redlinecoding.com.au/remote-start.html">
 <link rel="canonical" href="https://redlinecoding.com.au/remote-start.html">
 <meta property="og:site_name" content="Redline Coding">
-<meta property="og:image" content="https://redlinecoding.com.au/media/og-remote-start.jpg">
+<meta property="og:image" content="https://redlinecoding.com.au/media/og-remote-start-2.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Redline Coding: start your car from the key fob. BMW and Supra coding in Perth.">
+<meta property="og:image:alt" content="Redline Coding: start your BMW from the key fob. Perth.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0e1116">
 <meta name="color-scheme" content="light dark">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="styles.css?v=72037e84">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="icon" href="media/icon-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -42,13 +43,16 @@
   "@type": "Service",
   "name": "BMW Remote Engine Start Coding",
   "serviceType": "BMW coding",
-  "description": "Factory remote engine start (1CR) switched on by coding for eligible BMW and Toyota Supra models. Start the car from the key fob. Mobile across Perth or drop-off.",
+  "description": "Factory remote engine start (1CR) switched on by coding for eligible BMW models. Start the car from the key fob. Mobile across Perth or drop-off.",
   "url": "https://redlinecoding.com.au/remote-start.html",
-  "image": "https://redlinecoding.com.au/media/og-remote-start.jpg",
+  "image": "https://redlinecoding.com.au/media/og-remote-start-2.jpg",
   "provider": {"@type": "AutoRepair", "@id": "https://redlinecoding.com.au/#business", "name": "Redline Coding", "url": "https://redlinecoding.com.au/"},
   "areaServed": { "@type": "City", "name": "Perth" },
   "offers": { "@type": "Offer", "priceCurrency": "AUD", "priceSpecification": { "@type": "PriceSpecification", "priceCurrency": "AUD", "minPrice": 199 } }
 }
+</script>
+<script type="application/ld+json">
+{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://redlinecoding.com.au/"}, {"@type": "ListItem", "position": 2, "name": "Remote Engine Start", "item": "https://redlinecoding.com.au/remote-start.html"}]}
 </script>
 </head>
 <body data-service="remote-start">
@@ -91,7 +95,7 @@
               <a href="/#how">How it works</a>
               <a href="cars.html">Cars we code</a>
               <a href="#faq">FAQ</a>
-              <a href="enquire.html">Get a quote</a>
+              <a href="enquire.html?pick=remote-start" data-quote="">Get a quote</a>
             </div>
           </div>
         </div>
@@ -99,11 +103,15 @@
 
 <header class="hero" id="top">
   <div class="wrap">
+    <!--prerender:crumbs--><div id="crumbs">
+    <nav class="crumbs" aria-label="Breadcrumb">
+      <a href="/">Home</a><span aria-hidden="true">/</span><span aria-current="page">Remote Engine Start</span>
+    </nav></div><!--/prerender:crumbs-->
     <div class="hero-grid">
       <div class="hero-copy">
-    <p class="eyebrow">BMW &amp; Supra remote start · Perth</p>
+    <p class="eyebrow">BMW remote start · Perth</p>
     <h1>Start your car from the key fob.</h1>
-    <p class="lede">We turn on BMW's own <strong>remote engine start</strong> on eligible BMW and Toyota Supra models with software coding only. Press lock three times and the engine starts, so the cabin is warm or cool before you get in. There's no aftermarket hardware and no wiring.</p>
+    <p class="lede">We turn on BMW's own <strong>remote engine start</strong> on eligible BMW models with software coding only. Press lock three times and the engine starts, so the cabin is warm or cool before you get in. There's no aftermarket hardware and no wiring.</p>
     <div class="cta-row">
       <a class="btn btn-primary" href="#check">Check my car</a>
       <a class="btn btn-ghost" href="enquire.html?pick=remote-start" data-quote>Get a quote</a>
@@ -118,7 +126,7 @@
       <div><dt data-fill="time">~1 hr</dt><dd>Start to finish</dd></div>
       <div><dt>From <span data-fill="price">$199</span></dt><dd>AUD, confirmed after VIN check</dd></div>
       <div><dt>Mobile</dt><dd>Across Perth, or drop-off</dd></div>
-      <div><dt>No fix, no fee</dt><dd>Pay only once it works</dd></div>
+      <div><dt>No fix, no fee</dt><dd>On drop-off. Mobile is $50 minimum</dd></div>
     </dl>
     <p class="hero-note">Independent coding service. Not affiliated with BMW AG or Toyota Motor Corporation.</p>
   </div>
@@ -153,29 +161,29 @@
   </section>
 
   <section class="wrap section" id="demo">
-    <h2 class="h2">See it in action</h2>
+    <h2 class="h2">Remote start on a G20 3 Series</h2>
     <p class="muted">Press lock three times and the engine starts. The instrument cluster confirms it was started remotely.</p>
     <div class="demo">
       <div class="demo-video">
         <button type="button" class="yt" data-yt="J9qW5y-85rg" data-title="BMW Factory Remote Start Activated" aria-label="Play video: BMW factory remote start activated">
-          <img src="https://i.ytimg.com/vi/J9qW5y-85rg/hqdefault.jpg" width="480" height="360" alt="" loading="lazy">
+          <img src="https://i.ytimg.com/vi/J9qW5y-85rg/maxresdefault.jpg" width="1280" height="720" alt="" loading="lazy">
           <span class="yt-play" aria-hidden="true"></span>
           <span class="yt-label">Watch the demo</span>
         </button>
       </div>
       <figure class="demo-photo">
-        <img src="media/demo-cluster-tall.jpg" width="900" height="1200" loading="lazy"
-             alt="BMW G20 3 Series instrument cluster showing the message Remote Engine Start active">
+        <picture><source type="image/avif" srcset="media/demo-cluster-tall-800.avif 800w, media/demo-cluster-tall-1400.avif 1400w, media/demo-cluster-tall-2400.avif 2400w" sizes="(max-width: 700px) 100vw, 300px"><img src="media/demo-cluster-tall.jpg" width="900" height="1200" loading="lazy"
+             alt="BMW G20 3 Series instrument cluster showing the message Remote Engine Start active"></picture>
       </figure>
     </div>
     <p class="demo-caption">G20 3 Series after coding: <b>"Remote Engine Start active"</b>. To drive off, get in, press the brake and then the Start/Stop button.</p>
     <div class="shots-2">
       <figure>
-        <img src="media/rs-idrive-menu.jpg" width="1400" height="529" loading="lazy" alt="iDrive auxiliary climate control menu showing Remote Engine Start">
+        <picture><source type="image/avif" srcset="media/rs-idrive-menu-800.avif 800w, media/rs-idrive-menu-1400.avif 1400w, media/rs-idrive-menu-2400.avif 2400w" sizes="(max-width: 700px) 100vw, 500px"><img src="media/rs-idrive-menu.jpg" width="1400" height="529" loading="lazy" alt="iDrive auxiliary climate control menu showing Remote Engine Start"></picture>
         <figcaption>Remote Engine Start appears in the iDrive climate menu</figcaption>
       </figure>
       <figure>
-        <img src="media/rs-idrive-setting.jpg" width="1400" height="518" loading="lazy" alt="iDrive setting: engine start for climate control">
+        <picture><source type="image/avif" srcset="media/rs-idrive-setting-800.avif 800w, media/rs-idrive-setting-1400.avif 1400w, media/rs-idrive-setting-2400.avif 2400w" sizes="(max-width: 700px) 100vw, 500px"><img src="media/rs-idrive-setting.jpg" width="1400" height="518" loading="lazy" alt="iDrive setting: engine start for climate control"></picture>
         <figcaption>Switch it on or off any time in iDrive</figcaption>
       </figure>
     </div>
@@ -213,8 +221,8 @@
         <li>Full backup of your car's factory setup before we start</li>
         <li>Activation, setup in iDrive and a full test</li>
         <li>Mobile anywhere in Perth, or drop-off</li>
-        <li><b>No charge if your car can't be coded</b></li>
-        <li><b>Pay only once it's working</b></li>
+        <li><b>Drop-off: no charge if your car can't be coded</b></li>
+        <li><b>Mobile: $50 for the trip if your car can't be coded</b></li>
       </ul>
       <a class="btn btn-primary" href="enquire.html?pick=remote-start" data-quote>Get a quote</a>
     </div>
@@ -245,7 +253,7 @@
       </details>
       <details>
         <summary>Do you come to me, or do I come to you?</summary>
-        <p>Either. We're mobile across Perth and can do it at your home or workplace. You can also drop the car off with us. Let us know which you'd prefer when you enquire.</p>
+        <p>Either, for the same price. We're mobile across Perth and can do it at your home or workplace, or you can drop the car off with us. Let us know which you'd prefer when you enquire.</p>
       </details>
       <details>
         <summary>What do I need to provide?</summary>
@@ -256,7 +264,8 @@
         <summary>Which cars are eligible?</summary>
         <p>Eligible cars must meet all of these requirements:</p>
         <ul>
-          <li><b>BMW built before March 2021, with iDrive 7.</b> Not iDrive 6, and not the newer curved-screen iDrive 8. From March 2021, BMW locked coding on its cars. Toyota Supras (A90/A91) are eligible for all build years.</li>
+          <li><b>BMW built before March 2021, with iDrive 7.</b> Not iDrive 6, and not the newer curved-screen iDrive 8. From March 2021, BMW locked coding on its cars. Toyota Supras (A90/A91) need more than our usual coding, so ask us first.</li>
+          <li><b>No open starter motor recall.</b> BMW Australia recalled some 2020–2025 cars in 2026 and tells owners not to use remote start until the starter is replaced for free. We check this before we book you in.</li>
           <li><b>Petrol engine only.</b> Diesel, 48V mild-hybrid, plug-in hybrid and electric cars aren't supported.</li>
           <li><b>Automatic transmission only.</b></li>
         </ul>
@@ -264,11 +273,11 @@
       </details>
       <details>
         <summary>How much does it cost?</summary>
-        <p>From $199 AUD. Want automatic heated seats too? Add them for just <b>$39</b> (normally $79), both done in the same visit. We confirm your exact price after checking your VIN, before we book anything in.</p>
+        <p>From $199 AUD. Want <a href="coding-menu.html#heated-seats">automatic heated seats</a> too? Add them for just <b>$39</b> (normally $79), both done in the same visit. We confirm your exact price after checking your VIN, before we book anything in.</p>
       </details>
       <details>
         <summary>What if my car can't be coded?</summary>
-        <p>You don't pay. We check eligibility first, and a few models (such as the X3 and X4) can only be confirmed once we're connected. If the car won't accept the coding, there's no charge. You only pay once it's working.</p>
+        <p>If you dropped it off, you don't pay. If we came to you, it's $50 for the trip. We check your car from its VIN before you book, but the X3 and X4 can only be confirmed once we're connected, so drop-off is the better choice for those. If the problem was on our side, you don't pay the $50 either.</p>
       </details>
       <details>
         <summary>How do I use it afterwards?</summary>
@@ -295,7 +304,8 @@
             <div class="foot-about">
               <p class="foot-brand">REDLINE <b>CODING</b></p>
               <p>Independent BMW coding in Perth. We switch on factory features already in your car's software. Mobile across Perth, or drop-off.</p>
-              <a class="btn btn-primary btn-sm" href="enquire.html">Get a quote</a>
+              <a class="btn btn-primary btn-sm" href="enquire.html?pick=remote-start" data-quote="">Get a quote</a>
+              <p class="foot-contact">Email <a href="mailto:redlinecodingperth@gmail.com">redlinecodingperth@gmail.com</a> or message <a href="https://www.instagram.com/redlinecodingperth/" target="_blank" rel="noopener">@redlinecodingperth</a> on Instagram.</p>
               <div class="foot-social">
                 <a href="https://www.instagram.com/redlinecodingperth/" target="_blank" rel="noopener" aria-label="Redline Coding on Instagram" title="Instagram"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"></rect><circle cx="12" cy="12" r="4"></circle><circle cx="17.5" cy="6.5" r="1.2" fill="currentColor" stroke="none"></circle></svg></a>
                 <a href="https://www.tiktok.com/@redline.coding" target="_blank" rel="noopener" aria-label="Redline Coding on TikTok" title="TikTok"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"></path></svg></a>
@@ -313,7 +323,7 @@
               <a href="/#about">About</a>
               <a href="cars.html">Cars we code</a>
               <a href="#faq">FAQ</a>
-              <a href="enquire.html">Get a quote</a>
+              <a href="enquire.html?pick=remote-start" data-quote="">Get a quote</a>
               <a href="privacy.html">Privacy</a>
               <a href="terms.html">Terms</a>
             </div>
@@ -323,8 +333,9 @@
         </div>
       </footer></div><!--/prerender:site-footer-->
 
-<script src="vehicles.js"></script>
-<script src="services.js"></script>
-<script src="app.js"></script>
+<script src="vehicles.js?v=4751cbc3"></script>
+<script src="services.js?v=bc37b852"></script>
+<script src="photos.js?v=36443475"></script>
+<script src="app.js?v=2c537c05"></script>
 </body>
 </html>

@@ -4,6 +4,7 @@
 <!-- Google tag (gtag.js) -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-E07F1L9CG0"></script>
 <script>
+  window['ga-disable-G-E07F1L9CG0'] = location.hostname !== 'redlinecoding.com.au'; // don't count our own test copies
   window.dataLayer = window.dataLayer || [];
   function gtag(){dataLayer.push(arguments);}
   gtag('js', new Date());
@@ -13,14 +14,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>BMW Coding Menu Perth | Redline Coding</title>
-<meta name="description" content="BMW coding in Perth from $5 per feature: start/stop memory, comfort blink, Sport Plus, M cluster styles, start-up badges and more. Any 3 for $39.">
+<meta name="description" content="BMW coding in Perth from $5 per feature: start/stop memory, comfort blink, Sport Plus, M cluster styles, start-up badges and more. Drop-off, or mobile from $50.">
 <meta property="og:title" content="BMW Coding Menu Perth | Redline Coding">
-<meta property="og:description" content="Start/stop memory, comfort blink, drive modes, M cluster styles, start-up badges and more. From $5 each, any 3 for $39.">
+<meta property="og:description" content="Start/stop memory, comfort blink, drive modes, M cluster styles, start-up badges and more. From $5 each, any 3 of the $10 to $19 features for $39.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://redlinecoding.com.au/coding-menu.html">
 <link rel="canonical" href="https://redlinecoding.com.au/coding-menu.html">
 <meta property="og:site_name" content="Redline Coding">
-<meta property="og:image" content="https://redlinecoding.com.au/media/og-coding-menu.jpg">
+<meta property="og:image" content="https://redlinecoding.com.au/media/og-coding-menu-2.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Redline Coding: BMW coding menu, from $5 each.">
@@ -30,7 +31,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="styles.css?v=72037e84">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="icon" href="media/icon-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -44,11 +45,14 @@
   "serviceType": "BMW coding",
   "description": "A menu of BMW factory features switched on by coding: automatic heated seats, start/stop memory or always off, Sport Plus and Comfort Plus modes, M cluster styles, start-up badges and more. Mobile across Perth or drop-off.",
   "url": "https://redlinecoding.com.au/coding-menu.html",
-  "image": "https://redlinecoding.com.au/media/og-coding-menu.jpg",
+  "image": "https://redlinecoding.com.au/media/og-coding-menu-2.jpg",
   "provider": {"@type": "AutoRepair", "@id": "https://redlinecoding.com.au/#business", "name": "Redline Coding", "url": "https://redlinecoding.com.au/"},
   "areaServed": { "@type": "City", "name": "Perth" },
   "offers": { "@type": "AggregateOffer", "priceCurrency": "AUD", "lowPrice": 5, "highPrice": 79 }
 }
+</script>
+<script type="application/ld+json">
+{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://redlinecoding.com.au/"}, {"@type": "ListItem", "position": 2, "name": "Coding Menu", "item": "https://redlinecoding.com.au/coding-menu.html"}]}
 </script>
 </head>
 <body data-service="coding-menu">
@@ -91,7 +95,7 @@
               <a href="/#how">How it works</a>
               <a href="cars.html">Cars we code</a>
               <a href="#faq">FAQ</a>
-              <a href="enquire.html">Get a quote</a>
+              <a href="enquire.html" data-quote="">Get a quote</a>
             </div>
           </div>
         </div>
@@ -99,18 +103,22 @@
 
 <header class="hero" id="top">
   <div class="wrap">
+    <!--prerender:crumbs--><div id="crumbs">
+    <nav class="crumbs" aria-label="Breadcrumb">
+      <a href="/">Home</a><span aria-hidden="true">/</span><span aria-current="page">Coding Menu</span>
+    </nav></div><!--/prerender:crumbs-->
     <p class="eyebrow">Coding menu · Perth</p>
     <h1>BMW features from $5 each.</h1>
-    <p class="lede">Popular features, <strong>each done in minutes</strong>. Choose as many as you like and we'll do them all in one visit, or add them to a remote start booking for the same trip.</p>
+    <p class="lede">Popular features, <strong>each done in minutes</strong>. Choose as many as you like and we'll do them all in one visit, or add them to a remote start booking for the same trip. Mobile visits are $50 minimum.</p>
     <div class="cta-row">
       <a class="btn btn-primary" href="#menu-section">See the menu</a>
       <a class="btn btn-ghost" href="enquire.html" data-quote>Get a quote</a>
     </div>
     <dl class="facts">
-      <div><dt>Any 3 for $39</dt><dd>Mix and match</dd></div>
-      <div><dt>Any 5 for $65</dt><dd>Mix and match</dd></div>
-      <div><dt data-deal="all">All 11 for $99</dt><dd>Every quick feature</dd></div>
-      <div><dt>No fix, no fee</dt><dd>Pay only once it works</dd></div>
+      <div><dt>Any 3 for $39</dt><dd>Features priced $10 to $19</dd></div>
+      <div><dt>Any 5 for $65</dt><dd>Features priced $10 to $19</dd></div>
+      <div><dt data-deal="all">All 11 for $99</dt><dd>3 and 4 Series only</dd></div>
+      <div><dt>No fix, no fee</dt><dd>On drop-off. Mobile is $50 minimum</dd></div>
     </dl>
     <p class="hero-note">Independent coding service. Not affiliated with BMW AG.</p>
   </div>
@@ -120,12 +128,12 @@
 
   <section class="wrap section" id="menu-section">
     <h2 class="h2">The menu</h2>
-    <p class="muted">We'll confirm which features your car can have from its VIN before we book anything.</p>
+    <p class="muted">We'll confirm which features your car can have from its VIN before we book anything. The deals cover the <span data-deal="count">11</span> features priced $10 to $19.</p>
     <!--prerender:menu--><div id="menu">
     <h3 class="item-group">Comfort</h3>
     <div class="items">
       
-    <div class="item">
+    <div class="item" id="heated-seats">
       <label class="item-main">
         <input type="checkbox" data-kind="feature" value="heated-seats">
         <span class="item-box" aria-hidden="true"></span>
@@ -137,14 +145,15 @@
       <button type="button" class="item-more" aria-expanded="false" aria-controls="item-desc-1" aria-label="More about Automatic heated seats"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button>
       <div class="item-desc" id="item-desc-1">
         <div class="item-desc-in">
-          <div class="item-shots"><img src="media/hs-hero.jpg" alt="Automatic heated seats on a BMW" loading="lazy" class="zoomable" tabindex="0" role="button" aria-label="Show full screen: Automatic heated seats on a BMW"><img src="media/hs-menu.jpg" alt="Automatic heated seats on a BMW" loading="lazy" class="zoomable" tabindex="0" role="button" aria-label="Show full screen: Automatic heated seats on a BMW"></div>
+          <div class="item-shots"><picture><source type="image/avif" srcset="media/hs-hero-800.avif 800w, media/hs-hero-1400.avif 1400w, media/hs-hero-1558.avif 1558w" sizes="(max-width: 560px) 100vw, 450px"><img src="media/hs-hero.jpg" width="1558" height="1079" alt="Automatic heated seats on a BMW" loading="lazy" decoding="async"></picture><picture><source type="image/avif" srcset="media/hs-menu-800.avif 800w, media/hs-menu-1400.avif 1400w, media/hs-menu-2400.avif 2400w" sizes="(max-width: 560px) 100vw, 450px"><img src="media/hs-menu.jpg" width="3018" height="1129" alt="Automatic heated seats on a BMW" loading="lazy" decoding="async"></picture></div>
           <p>Your heated seats switch on by themselves when it's colder than the temperature you choose, even part-way through a drive, at the heat level you choose. Change both any time in iDrive, separately for driver and passenger.</p>
           <p class="item-fine">For 1–4 Series, X3 and X4. Higher models like the 5 Series usually have it from the factory. It switches on once the driver's seatbelt is fastened.</p>
+          
           
         </div>
       </div>
     </div>
-    <div class="item">
+    <div class="item" id="start-stop">
       <label class="item-main">
         <input type="checkbox" data-kind="feature" value="start-stop">
         <span class="item-box" aria-hidden="true"></span>
@@ -156,14 +165,15 @@
       <button type="button" class="item-more" aria-expanded="false" aria-controls="item-desc-2" aria-label="More about Auto start/stop: memory or always off"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button>
       <div class="item-desc" id="item-desc-2">
         <div class="item-desc-in">
-          <div class="item-shots item-shots-sm"><img src="media/feat-start-stop.jpg" alt="Auto start/stop: memory or always off on a BMW" loading="lazy" class="zoomable" tabindex="0" role="button" aria-label="Show full screen: Auto start/stop: memory or always off on a BMW"></div>
-          <p>Your choice: the car remembers when you switch auto start/stop off, or auto start/stop starts switched off every drive. Either way, no more pressing the button each time you get in.</p>
-          <p class="item-fine">May not work on cars that have had BMW's late-2023 software update (11/2023) or newer. We check your car's software version first. Tell us in your quote which option you want.</p>
+          <div class="item-shots item-shots-sm"><img src="media/feat-start-stop.jpg" width="670" height="420" alt="Auto start/stop: memory or always off on a BMW" loading="lazy" decoding="async"></div>
+          <p>Pick one: the car remembers when you switch auto start/stop off, or it starts every drive switched off. You don't have to press the button each time you get in.</p>
+          <p class="item-fine">Often doesn't work on petrol cars with BMW software from March 2023 or newer. We check your car's software first, and it comes off the bill if it doesn't work. Tell us in your quote which option you want.</p>
+          
           
         </div>
       </div>
     </div>
-    <div class="item">
+    <div class="item" id="comfort-blink">
       <label class="item-main">
         <input type="checkbox" data-kind="feature" value="comfort-blink">
         <span class="item-box" aria-hidden="true"></span>
@@ -175,14 +185,15 @@
       <button type="button" class="item-more" aria-expanded="false" aria-controls="item-desc-3" aria-label="More about Comfort blink (3 → 5 flashes)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button>
       <div class="item-desc" id="item-desc-3">
         <div class="item-desc-in">
-          <div class="item-shots"><img src="media/feat-comfort-blink.jpg" alt="Comfort blink (3 → 5 flashes) on a BMW" loading="lazy" class="zoomable" tabindex="0" role="button" aria-label="Show full screen: Comfort blink (3 → 5 flashes) on a BMW"><img src="media/feat-comfort-blink-set.jpg" alt="Comfort blink (3 → 5 flashes) on a BMW" loading="lazy" class="zoomable" tabindex="0" role="button" aria-label="Show full screen: Comfort blink (3 → 5 flashes) on a BMW"></div>
-          <p>Adds a 5-flash option to your iDrive lighting settings, so one tap of the indicator stalk can flash 5 times instead of 3. Handy for freeway lane changes, and you can switch back to 3 any time.</p>
+          <div class="item-shots"><picture><source type="image/avif" srcset="media/feat-comfort-blink-800.avif 800w, media/feat-comfort-blink-1400.avif 1400w, media/feat-comfort-blink-2400.avif 2400w" sizes="(max-width: 560px) 100vw, 450px"><img src="media/feat-comfort-blink.jpg" width="3098" height="1168" alt="Comfort blink (3 → 5 flashes) on a BMW" loading="lazy" decoding="async"></picture><picture><source type="image/avif" srcset="media/feat-comfort-blink-set-800.avif 800w, media/feat-comfort-blink-set-1400.avif 1400w, media/feat-comfort-blink-set-2400.avif 2400w" sizes="(max-width: 560px) 100vw, 450px"><img src="media/feat-comfort-blink-set.jpg" width="3098" height="1188" alt="Comfort blink (3 → 5 flashes) on a BMW" loading="lazy" decoding="async"></picture></div>
+          <p>Adds a 5-flash option to your iDrive lighting settings, so one tap of the indicator stalk can flash 5 times instead of 3. You can switch back to 3 any time.</p>
+          
           
           
         </div>
       </div>
     </div>
-    <div class="item">
+    <div class="item" id="disclaimers">
       <label class="item-main">
         <input type="checkbox" data-kind="feature" value="disclaimers">
         <span class="item-box" aria-hidden="true"></span>
@@ -198,6 +209,7 @@
           <p>Removes the warning pop-ups you have to click through: the legal disclaimer on iDrive at start-up, the warning on the reversing camera screen, and the Night Vision warning if your car has it.</p>
           <p class="item-fine">A dealer software update can bring the warnings back. We can remove them again.</p>
           
+          
         </div>
       </div>
     </div>
@@ -205,7 +217,7 @@
     <h3 class="item-group">Driving</h3>
     <div class="items">
       
-    <div class="item">
+    <div class="item" id="drive-modes">
       <label class="item-main">
         <input type="checkbox" data-kind="feature" value="drive-modes">
         <span class="item-box" aria-hidden="true"></span>
@@ -217,14 +229,15 @@
       <button type="button" class="item-more" aria-expanded="false" aria-controls="item-desc-5" aria-label="More about Sport Plus &amp; Comfort Plus modes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button>
       <div class="item-desc" id="item-desc-5">
         <div class="item-desc-in">
-          <div class="item-shots"><img src="media/feat-sport-plus.jpg" alt="Sport Plus &amp; Comfort Plus modes on a BMW" loading="lazy" class="zoomable" tabindex="0" role="button" aria-label="Show full screen: Sport Plus &amp; Comfort Plus modes on a BMW"><img src="media/feat-comfort-plus.jpg" alt="Sport Plus &amp; Comfort Plus modes on a BMW" loading="lazy" class="zoomable" tabindex="0" role="button" aria-label="Show full screen: Sport Plus &amp; Comfort Plus modes on a BMW"></div>
+          <div class="item-shots"><picture><source type="image/avif" srcset="media/feat-sport-plus-800.avif 800w, media/feat-sport-plus-1400.avif 1400w, media/feat-sport-plus-2400.avif 2400w" sizes="(max-width: 560px) 100vw, 450px"><img src="media/feat-sport-plus.jpg" width="2882" height="1091" alt="Sport Plus &amp; Comfort Plus modes on a BMW" loading="lazy" decoding="async"></picture><picture><source type="image/avif" srcset="media/feat-comfort-plus-800.avif 800w, media/feat-comfort-plus-1400.avif 1400w, media/feat-comfort-plus-2400.avif 2400w" sizes="(max-width: 560px) 100vw, 450px"><img src="media/feat-comfort-plus.jpg" width="2982" height="1142" alt="Sport Plus &amp; Comfort Plus modes on a BMW" loading="lazy" decoding="async"></picture></div>
           <p>Adds Sport Plus and Comfort Plus to your drive mode button, for a sharper or softer drive than the standard modes.</p>
-          <p class="item-fine">For the 3 Series (G20, G21) and 4 Series (G22, G23): these two modes can't be added to other models. Changes throttle, steering and gearbox response. The ride only gets firmer or softer if your car has adaptive suspension.</p>
+          <p class="item-fine">We offer this on the 3 Series (G20, G21) and 4 Series (G22, G23). Changes throttle, steering and gearbox response. The ride only gets firmer or softer if your car has adaptive suspension.</p>
+          
           
         </div>
       </div>
     </div>
-    <div class="item">
+    <div class="item" id="default-mode">
       <label class="item-main">
         <input type="checkbox" data-kind="feature" value="default-mode">
         <span class="item-box" aria-hidden="true"></span>
@@ -236,14 +249,15 @@
       <button type="button" class="item-more" aria-expanded="false" aria-controls="item-desc-6" aria-label="More about Default driving mode"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button>
       <div class="item-desc" id="item-desc-6">
         <div class="item-desc-in">
-          <div class="item-shots"><img src="media/feat-default-mode.jpg" alt="Default driving mode on a BMW" loading="lazy" class="zoomable" tabindex="0" role="button" aria-label="Show full screen: Default driving mode on a BMW"></div>
+          <div class="item-shots"><picture><source type="image/avif" srcset="media/feat-default-mode-800.avif 800w, media/feat-default-mode-1400.avif 1400w, media/feat-default-mode-2400.avif 2400w" sizes="(max-width: 560px) 100vw, 860px"><img src="media/feat-default-mode.jpg" width="3122" height="1211" alt="Default driving mode on a BMW" loading="lazy" decoding="async"></picture></div>
           <p>Choose the driving mode your car starts in every time, such as Sport, Sport Individual or Eco Pro, so you don't have to press the mode button on every drive.</p>
           <p class="item-fine">It can be any mode your car has. Tell us which one you want when you book.</p>
+          
           
         </div>
       </div>
     </div>
-    <div class="item">
+    <div class="item" id="adv">
       <label class="item-main">
         <input type="checkbox" data-kind="feature" value="adv">
         <span class="item-box" aria-hidden="true"></span>
@@ -255,14 +269,15 @@
       <button type="button" class="item-more" aria-expanded="false" aria-controls="item-desc-7" aria-label="More about Assisted Driving View"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button>
       <div class="item-desc" id="item-desc-7">
         <div class="item-desc-in">
-          <div class="item-shots"><img src="media/feat-adv.jpg" alt="Assisted Driving View on a BMW" loading="lazy" class="zoomable" tabindex="0" role="button" aria-label="Show full screen: Assisted Driving View on a BMW"></div>
+          <div class="item-shots"><picture><source type="image/avif" srcset="media/feat-adv-800.avif 800w, media/feat-adv-1400.avif 1400w, media/feat-adv-2400.avif 2400w" sizes="(max-width: 560px) 100vw, 860px"><img src="media/feat-adv.jpg" width="3068" height="1148" alt="Assisted Driving View on a BMW" loading="lazy" decoding="async"></picture></div>
           <p>Shows your car, the lanes and the cars around you live on the instrument cluster while the driver assistance is on.</p>
+          
           
           
         </div>
       </div>
     </div>
-    <div class="item">
+    <div class="item" id="acc-distance">
       <label class="item-main">
         <input type="checkbox" data-kind="feature" value="acc-distance">
         <span class="item-box" aria-hidden="true"></span>
@@ -274,9 +289,10 @@
       <button type="button" class="item-more" aria-expanded="false" aria-controls="item-desc-8" aria-label="More about Dynamic ACC distance"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button>
       <div class="item-desc" id="item-desc-8">
         <div class="item-desc-in">
-          <div class="item-shots"><img src="media/feat-acc-distance.jpg" alt="Dynamic ACC distance on a BMW" loading="lazy" class="zoomable" tabindex="0" role="button" aria-label="Show full screen: Dynamic ACC distance on a BMW"></div>
+          <div class="item-shots"><img src="media/feat-acc-distance.jpg" width="1400" height="532" alt="Dynamic ACC distance on a BMW" loading="lazy" decoding="async"></div>
           <p>You still set your distance on the steering wheel, but Active Cruise Control treats it as a target and adjusts the gap to suit the conditions. It can close up in stop-start traffic and increase the distance in wet weather. Switch it on or off any time in iDrive.</p>
-          <p class="item-fine">Shows up in iDrive under Speed Assistant as "Adjust distance acc. to situation". Not available on the 1 Series, 2 Series Gran Coupe, X1 or X2.</p>
+          <p class="item-fine">Shows up in iDrive under Speed Assistant as "Adjust distance acc. to situation". The 3 Series, 4 Series, X5, X6 and X7 also need Driving Assistant Professional. Needs BMW software from late 2020 or newer. Not available on the 1 Series, 2 Series Gran Coupe, X1 to X4 or Z4.</p>
+          
           
         </div>
       </div>
@@ -285,7 +301,7 @@
     <h3 class="item-group">Safety</h3>
     <div class="items">
       
-    <div class="item">
+    <div class="item" id="speed-limit-chime">
       <label class="item-main">
         <input type="checkbox" data-kind="feature" value="speed-limit-chime">
         <span class="item-box" aria-hidden="true"></span>
@@ -297,14 +313,15 @@
       <button type="button" class="item-more" aria-expanded="false" aria-controls="item-desc-9" aria-label="More about Speed limit change sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button>
       <div class="item-desc" id="item-desc-9">
         <div class="item-desc-in">
-          <div class="item-shots"><img src="media/feat-speed-limit-chime.jpg" alt="Speed limit change sound on a BMW" loading="lazy" class="zoomable" tabindex="0" role="button" aria-label="Show full screen: Speed limit change sound on a BMW"></div>
-          <p>A short chime whenever the speed limit changes, so you notice a new limit straight away without looking down at the cluster. Handy for school zones. Switch it on or off any time in iDrive.</p>
+          <div class="item-shots"><img src="media/feat-speed-limit-chime.jpg" width="1400" height="527" alt="Speed limit change sound on a BMW" loading="lazy" decoding="async"></div>
+          <p>Plays a short chime when the speed limit changes. Switch it on or off any time in iDrive.</p>
           <p class="item-fine">Shows up in iDrive under Speed Assistant as "Warning when changes".</p>
+          
           
         </div>
       </div>
     </div>
-    <div class="item">
+    <div class="item" id="brake-force">
       <label class="item-main">
         <input type="checkbox" data-kind="feature" value="brake-force">
         <span class="item-box" aria-hidden="true"></span>
@@ -318,7 +335,8 @@
         <div class="item-desc-in">
           
           <p>Under hard braking, your brake lights flash to warn the driver behind that you're stopping fast.</p>
-          <p class="item-fine">Works with the factory Australian-spec tail lights.</p>
+          <p class="item-fine">Works with the factory Australian-spec tail lights. We only set it within the Australian rule: above 50 km/h, under hard braking. Many BMWs already do this from the factory, so we check yours first.</p>
+          
           
         </div>
       </div>
@@ -327,7 +345,7 @@
     <h3 class="item-group">Style</h3>
     <div class="items">
       
-    <div class="item">
+    <div class="item" id="cluster">
       <label class="item-main">
         <input type="checkbox" data-kind="feature" value="cluster">
         <span class="item-box" aria-hidden="true"></span>
@@ -339,14 +357,15 @@
       <button type="button" class="item-more" aria-expanded="false" aria-controls="item-desc-11" aria-label="More about Cluster style"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button>
       <div class="item-desc" id="item-desc-11">
         <div class="item-desc-in">
-          <div class="item-shots"><img src="media/feat-cluster.jpg" alt="Cluster style on a BMW" loading="lazy" class="zoomable" tabindex="0" role="button" aria-label="Show full screen: Cluster style on a BMW"></div>
+          <div class="item-shots"><picture><source type="image/avif" srcset="media/feat-cluster-800.avif 800w, media/feat-cluster-1400.avif 1400w, media/feat-cluster-2400.avif 2400w" sizes="(max-width: 560px) 100vw, 860px"><img src="media/feat-cluster.jpg" width="3079" height="1240" alt="Cluster style on a BMW" loading="lazy" decoding="async"></picture></div>
           <p>Change the instrument cluster's look: the M340i layout with a 330 km/h speedo, the M3 / M4 layout with shift lights, the M-car or M Sport layouts, or the Alpina style.</p>
           
           
+          <p><a href="coding-menu.html#cluster-styles">See the cluster styles →</a></p>
         </div>
       </div>
     </div>
-    <div class="item">
+    <div class="item" id="badge">
       <label class="item-main">
         <input type="checkbox" data-kind="feature" value="badge">
         <span class="item-box" aria-hidden="true"></span>
@@ -358,14 +377,15 @@
       <button type="button" class="item-more" aria-expanded="false" aria-controls="item-desc-12" aria-label="More about M or high-trim start-up badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button>
       <div class="item-desc" id="item-desc-12">
         <div class="item-desc-in">
-          <div class="item-shots item-shots-sm"><img src="media/feat-badge.jpg" alt="M or high-trim start-up badge on a BMW" loading="lazy" class="zoomable" tabindex="0" role="button" aria-label="Show full screen: M or high-trim start-up badge on a BMW"></div>
+          <div class="item-shots item-shots-sm"><img src="media/feat-badge.jpg" width="1400" height="724" alt="M or high-trim start-up badge on a BMW" loading="lazy" decoding="async"></div>
           <p>Choose from over 80 badges, from M, M Sport and Alpina to M3 CS, M4 CSL, M5 Competition, X5 M Competition and V12, to show when you start the car.</p>
           <p class="item-fine">Purely cosmetic, and we can remove it any time, e.g. before you sell the car.</p>
+          
           
         </div>
       </div>
     </div>
-    <div class="item">
+    <div class="item" id="idrive-startup">
       <label class="item-main">
         <input type="checkbox" data-kind="feature" value="idrive-startup">
         <span class="item-box" aria-hidden="true"></span>
@@ -377,9 +397,10 @@
       <button type="button" class="item-more" aria-expanded="false" aria-controls="item-desc-13" aria-label="More about iDrive start-up animation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button>
       <div class="item-desc" id="item-desc-13">
         <div class="item-desc-in">
-          <div class="item-shots"><img src="media/feat-idrive-startup.jpg" alt="iDrive start-up animation on a BMW" loading="lazy" class="zoomable" tabindex="0" role="button" aria-label="Show full screen: iDrive start-up animation on a BMW"></div>
-          <p>Change the animation on the iDrive screen when you start the car: BMW M, Alpina, BMW i, or even Rolls-Royce.</p>
+          <div class="item-shots"><img src="media/feat-idrive-startup.jpg" width="633" height="280" alt="iDrive start-up animation on a BMW" loading="lazy" decoding="async"></div>
+          <p>Change the animation on the iDrive screen when you start the car: BMW M, Alpina, BMW i or Rolls-Royce.</p>
           <p class="item-fine">Which animations are available depends on your car's iDrive software version.</p>
+          
           
         </div>
       </div>
@@ -388,7 +409,7 @@
     <h3 class="item-group">Quick extras</h3>
     <div class="items">
       
-    <div class="item">
+    <div class="item" id="speedo-refresh">
       <label class="item-main">
         <input type="checkbox" data-kind="feature" value="speedo-refresh">
         <span class="item-box" aria-hidden="true"></span>
@@ -401,13 +422,14 @@
       <div class="item-desc" id="item-desc-14">
         <div class="item-desc-in">
           
-          <p>The digital speed readout updates 5 or 10 times a second instead of twice, so it keeps up with the car.</p>
+          <p>The digital speed readout updates 5 or 10 times a second instead of twice.</p>
+          
           
           
         </div>
       </div>
     </div>
-    <div class="item">
+    <div class="item" id="xview">
       <label class="item-main">
         <input type="checkbox" data-kind="feature" value="xview">
         <span class="item-box" aria-hidden="true"></span>
@@ -419,14 +441,15 @@
       <button type="button" class="item-more" aria-expanded="false" aria-controls="item-desc-15" aria-label="More about X View display"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button>
       <div class="item-desc" id="item-desc-15">
         <div class="item-desc-in">
-          <div class="item-shots"><img src="media/feat-xview.jpg" alt="X View display on a BMW" loading="lazy" class="zoomable" tabindex="0" role="button" aria-label="Show full screen: X View display on a BMW"><img src="media/feat-xview-menu.jpg" alt="X View display on a BMW" loading="lazy" class="zoomable" tabindex="0" role="button" aria-label="Show full screen: X View display on a BMW"></div>
+          <div class="item-shots"><picture><source type="image/avif" srcset="media/feat-xview-800.avif 800w, media/feat-xview-1400.avif 1400w, media/feat-xview-2400.avif 2400w" sizes="(max-width: 560px) 100vw, 450px"><img src="media/feat-xview.jpg" width="3278" height="1238" alt="X View display on a BMW" loading="lazy" decoding="async"></picture><picture><source type="image/avif" srcset="media/feat-xview-menu-800.avif 800w, media/feat-xview-menu-1400.avif 1400w, media/feat-xview-menu-2400.avif 2400w" sizes="(max-width: 560px) 100vw, 450px"><img src="media/feat-xview-menu.jpg" width="3418" height="1299" alt="X View display on a BMW" loading="lazy" decoding="async"></picture></div>
           <p>Unlocks the X View display normally only on BMW X models, showing your car's tilt and incline angles.</p>
           <p class="item-fine">For models that don't have it from the factory.</p>
+          
           
         </div>
       </div>
     </div>
-    <div class="item">
+    <div class="item" id="lock-horn">
       <label class="item-main">
         <input type="checkbox" data-kind="feature" value="lock-horn">
         <span class="item-box" aria-hidden="true"></span>
@@ -438,14 +461,15 @@
       <button type="button" class="item-more" aria-expanded="false" aria-controls="item-desc-16" aria-label="More about No horn when locking with the engine running"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button>
       <div class="item-desc" id="item-desc-16">
         <div class="item-desc-in">
-          <div class="item-shots item-shots-sm"><img src="media/feat-lock-horn.jpg" alt="No horn when locking with the engine running on a BMW" loading="lazy" class="zoomable" tabindex="0" role="button" aria-label="Show full screen: No horn when locking with the engine running on a BMW"></div>
+          <div class="item-shots item-shots-sm"><img src="media/feat-lock-horn.jpg" width="1120" height="770" alt="No horn when locking with the engine running on a BMW" loading="lazy" decoding="async"></div>
           <p>Stops the horn sounding when you lock the car with the engine running, for example while it warms up.</p>
+          
           
           
         </div>
       </div>
     </div>
-    <div class="item">
+    <div class="item" id="window-interrupt">
       <label class="item-main">
         <input type="checkbox" data-kind="feature" value="window-interrupt">
         <span class="item-box" aria-hidden="true"></span>
@@ -457,14 +481,15 @@
       <button type="button" class="item-more" aria-expanded="false" aria-controls="item-desc-17" aria-label="More about Windows keep moving when a door opens"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button>
       <div class="item-desc" id="item-desc-17">
         <div class="item-desc-in">
-          <div class="item-shots item-shots-sm"><img src="media/feat-window-interrupt.jpg" alt="Windows keep moving when a door opens on a BMW" loading="lazy" class="zoomable" tabindex="0" role="button" aria-label="Show full screen: Windows keep moving when a door opens on a BMW"></div>
+          <div class="item-shots item-shots-sm"><img src="media/feat-window-interrupt.jpg" width="520" height="325" alt="Windows keep moving when a door opens on a BMW" loading="lazy" decoding="async"></div>
           <p>Automatic window up or down no longer stops halfway when you open a door.</p>
+          
           
           
         </div>
       </div>
     </div>
-    <div class="item">
+    <div class="item" id="parking-longer">
       <label class="item-main">
         <input type="checkbox" data-kind="feature" value="parking-longer">
         <span class="item-box" aria-hidden="true"></span>
@@ -476,14 +501,15 @@
       <button type="button" class="item-more" aria-expanded="false" aria-controls="item-desc-18" aria-label="More about Parking sensors &amp; cameras stay on longer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button>
       <div class="item-desc" id="item-desc-18">
         <div class="item-desc-in">
-          <div class="item-shots item-shots-sm"><img src="media/feat-parking-longer.jpg" alt="Parking sensors &amp; cameras stay on longer on a BMW" loading="lazy" class="zoomable" tabindex="0" role="button" aria-label="Show full screen: Parking sensors &amp; cameras stay on longer on a BMW"></div>
+          <div class="item-shots item-shots-sm"><img src="media/feat-parking-longer.jpg" width="1120" height="580" alt="Parking sensors &amp; cameras stay on longer on a BMW" loading="lazy" decoding="async"></div>
           <p>Parking sensors, Top View and the reversing camera stay on for longer and up to 50 km/h, so they don't switch off as soon as you pull away.</p>
           <p class="item-fine">Made for cars with Parking Assistant Professional (360° cameras). It may work on others, and we'll check yours.</p>
+          
           
         </div>
       </div>
     </div>
-    <div class="item">
+    <div class="item" id="seat-memory">
       <label class="item-main">
         <input type="checkbox" data-kind="feature" value="seat-memory">
         <span class="item-box" aria-hidden="true"></span>
@@ -495,9 +521,10 @@
       <button type="button" class="item-more" aria-expanded="false" aria-controls="item-desc-19" aria-label="More about Seat heating memory"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button>
       <div class="item-desc" id="item-desc-19">
         <div class="item-desc-in">
-          <div class="item-shots item-shots-sm"><img src="media/feat-seat-memory.jpg" alt="Seat heating memory on a BMW" loading="lazy" class="zoomable" tabindex="0" role="button" aria-label="Show full screen: Seat heating memory on a BMW"></div>
+          <div class="item-shots item-shots-sm"><img src="media/feat-seat-memory.jpg" width="676" height="426" alt="Seat heating memory on a BMW" loading="lazy" decoding="async"></div>
           <p>Choose how long your seat heating (and cooling, if fitted) setting is remembered: 15 minutes, 24 hours, unlimited, or not at all.</p>
           <p class="item-fine">Usually the driver's seat.</p>
+          
           
         </div>
       </div>
@@ -507,6 +534,32 @@
       <p id="menuSummary"><b>Any 3 for $39 · Any 5 for $65 · All 11 for $99</b></p>
       <a class="btn btn-primary btn-sm" href="enquire.html" data-quote="">Get a quote</a>
     </div></div><!--/prerender:menu-->
+  </section>
+
+  <section class="wrap section" id="cluster-styles">
+    <h2 class="h2">See the cluster styles</h2>
+    <p class="muted">Drag the line to compare them on the same car.</p>
+    <div class="style-picks" role="group" aria-label="Cluster style">
+      <button type="button" data-style="m-performance" aria-pressed="true">M Performance</button>
+      <button type="button" data-style="full-m" aria-pressed="false">Full M</button>
+      <button type="button" data-style="alpina" aria-pressed="false">Alpina</button>
+    </div>
+    <div class="compare" id="compare">
+      <picture><source type="image/avif" srcset="media/style-stock-800.avif 800w, media/style-stock-1400.avif 1400w, media/style-stock-2120.avif 2120w" sizes="(max-width: 1040px) 100vw, 1008px"><img src="media/style-stock.jpg" width="2120" height="770" alt="Standard BMW digital cluster" loading="lazy" decoding="async" draggable="false"></picture>
+      <div class="compare-new">
+        <picture><source type="image/avif" srcset="media/style-m-performance-800.avif 800w, media/style-m-performance-1400.avif 1400w, media/style-m-performance-2120.avif 2120w" sizes="(max-width: 1040px) 100vw, 1008px"><img class="on" data-shot="m-performance" src="media/style-m-performance.jpg" width="2120" height="770" alt="BMW digital cluster in the M Performance style with a 330 km/h speedo" loading="lazy" decoding="async" draggable="false"></picture>
+        <picture><source type="image/avif" srcset="media/style-full-m-800.avif 800w, media/style-full-m-1400.avif 1400w, media/style-full-m-2120.avif 2120w" sizes="(max-width: 1040px) 100vw, 1008px"><img data-shot="full-m" src="media/style-full-m.jpg" width="2120" height="770" alt="BMW digital cluster in the full M style, the M3 and M4 layout" loading="lazy" decoding="async" draggable="false"></picture>
+        <picture><source type="image/avif" srcset="media/style-alpina-800.avif 800w, media/style-alpina-1400.avif 1400w, media/style-alpina-2120.avif 2120w" sizes="(max-width: 1040px) 100vw, 1008px"><img data-shot="alpina" src="media/style-alpina.jpg" width="2120" height="770" alt="BMW digital cluster in the Alpina style" loading="lazy" decoding="async" draggable="false"></picture>
+      </div>
+      <span class="compare-tag">Stock</span>
+      <span class="compare-tag compare-tag-new">M Performance</span>
+      <span class="compare-line" aria-hidden="true"></span>
+      <input type="range" min="0" max="100" value="50" step="any" autocomplete="off" aria-label="Move the line between the stock and coded cluster">
+    </div>
+    <div class="compare-foot">
+      <p>Needs the full digital cluster (Live Cockpit Professional). We can switch it back any time.</p>
+      <button type="button" class="btn btn-primary btn-sm" id="addCluster">Add cluster style</button>
+    </div>
   </section>
 
   <section class="wrap section" id="check">
@@ -522,21 +575,23 @@
     <div class="faq">
       <details>
         <summary>How long does it take?</summary>
-        <p>Most features take just a few minutes each. Even the full menu is usually done in well under an hour, including the backup and testing.</p>
+        <p>Most features take a few minutes each, and automatic heated seats about 15 minutes. We'll tell you how long to allow when we confirm your quote.</p>
       </details>
       <details>
         <summary>Can my car have every feature?</summary>
-        <p>Every feature needs <b>iDrive 7</b> and a build date before March 2021. A few also need specific equipment:</p>
+        <p>Every car needs a build date before March 2021. Cars with iDrive 6, and the X1 and X2, can only have some of the features. Some features also need specific equipment:</p>
         <ul>
-          <li><b>Full digital cluster</b> (Live Cockpit Professional): cluster style, start-up badge, Assisted Driving View.</li>
-          <li><b>Driving Assistant Professional</b>: Assisted Driving View.</li>
+          <li><b>Full digital cluster</b> (Live Cockpit Professional): cluster style, start-up badge, faster digital speedo, Assisted Driving View.</li>
+          <li><b>Driving Assistant Professional</b>: Assisted Driving View, and Dynamic ACC distance on some models.</li>
+          <li><b>Active Cruise Control</b>: Dynamic ACC distance.</li>
+          <li><b>Speed limit sign in the cluster</b>: speed limit change sound.</li>
           <li><b>Factory heated seats</b>: automatic heated seats. We can't add heating to seats that don't have it.</li>
         </ul>
-        <p>Auto start/stop coding (memory or always off) also depends on your car's software: it may not work after BMW's late-2023 update. Use the checker above to see which features fit your car, and we'll confirm from your VIN before you book.</p>
+        <p>Auto start/stop coding (memory or always off) also depends on your car's software: it often doesn't work on petrol cars with BMW software from March 2023 or newer. Use the checker above to see which features fit your car, and we'll confirm from your VIN before you book.</p>
       </details>
       <details>
         <summary>How do the deals work?</summary>
-        <p>The <span data-deal="count">11</span> quick features come in packs: <b data-deal="packs">any 3 for $39, any 5 for $65, or all 11 for $99</b>. Anything on top of a pack is at its normal price. Automatic heated seats and Assisted Driving View are bigger jobs, so they're always full price and not part of these deals. Heated seats drops from $79 to $39 when you book it with remote start. Quick extras are $5 each and aren't part of the deals either.</p>
+        <p>The <span data-deal="count">11</span> features priced $10 to $19 come in packs: <b data-deal="packs">any 3 for $39, any 5 for $65, or all 11 for $99</b>. Anything on top of a pack is at its normal price. Automatic heated seats and Assisted Driving View are bigger jobs, so they're always full price and not part of these deals. Heated seats drops from $79 to $39 when you book it with remote start. Quick extras are $5 each and aren't part of the deals either.</p>
       </details>
       <details>
         <summary>Can I add these to a remote start booking?</summary>
@@ -548,7 +603,11 @@
       </details>
       <details>
         <summary>What if a feature doesn't work on my car?</summary>
-        <p>You don't pay for it. We assess your car first, and any feature that won't code, or that your car already has, comes off the bill. You only pay for what's working.</p>
+        <p>You don't pay for it. We check your car first, and any feature that won't code, or that your car already has, comes off the bill. Mobile visits are still $50 minimum.</p>
+      </details>
+      <details>
+        <summary>Is there a minimum charge?</summary>
+        <p>Only if we come to you. Mobile visits are $50 minimum, and what you pick counts towards it: $15 of features is $50, and $65 of features is $65. If you drop the car off, there's no minimum.</p>
       </details>
       <details>
         <summary>Can a badge or cluster style be removed later?</summary>
@@ -575,7 +634,8 @@
             <div class="foot-about">
               <p class="foot-brand">REDLINE <b>CODING</b></p>
               <p>Independent BMW coding in Perth. We switch on factory features already in your car's software. Mobile across Perth, or drop-off.</p>
-              <a class="btn btn-primary btn-sm" href="enquire.html">Get a quote</a>
+              <a class="btn btn-primary btn-sm" href="enquire.html" data-quote="">Get a quote</a>
+              <p class="foot-contact">Email <a href="mailto:redlinecodingperth@gmail.com">redlinecodingperth@gmail.com</a> or message <a href="https://www.instagram.com/redlinecodingperth/" target="_blank" rel="noopener">@redlinecodingperth</a> on Instagram.</p>
               <div class="foot-social">
                 <a href="https://www.instagram.com/redlinecodingperth/" target="_blank" rel="noopener" aria-label="Redline Coding on Instagram" title="Instagram"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"></rect><circle cx="12" cy="12" r="4"></circle><circle cx="17.5" cy="6.5" r="1.2" fill="currentColor" stroke="none"></circle></svg></a>
                 <a href="https://www.tiktok.com/@redline.coding" target="_blank" rel="noopener" aria-label="Redline Coding on TikTok" title="TikTok"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"></path></svg></a>
@@ -593,7 +653,7 @@
               <a href="/#about">About</a>
               <a href="cars.html">Cars we code</a>
               <a href="#faq">FAQ</a>
-              <a href="enquire.html">Get a quote</a>
+              <a href="enquire.html" data-quote="">Get a quote</a>
               <a href="privacy.html">Privacy</a>
               <a href="terms.html">Terms</a>
             </div>
@@ -603,8 +663,9 @@
         </div>
       </footer></div><!--/prerender:site-footer-->
 
-<script src="vehicles.js"></script>
-<script src="services.js"></script>
-<script src="app.js"></script>
+<script src="vehicles.js?v=4751cbc3"></script>
+<script src="services.js?v=bc37b852"></script>
+<script src="photos.js?v=36443475"></script>
+<script src="app.js?v=2c537c05"></script>
 </body>
 </html>

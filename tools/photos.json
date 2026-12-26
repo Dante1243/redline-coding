@@ -1,0 +1,149 @@
+{
+ "app-store": {
+  "from": "IDrive Apps/App Store.jpg",
+  "crop": [0, 0, 3400, 1287]
+ },
+ "demo-cluster-tall": {
+  "from": "Remote Start/20260926_162051.jpg",
+  "crop": [0, 0, 2996, 3994]
+ },
+ "feat-adv": {
+  "from": "Assisted Driving View/20260927_141410.jpg",
+  "crop": [660, 430, 3068, 1148]
+ },
+ "feat-cluster": {
+  "from": "Custom Dashes/20260927_144557.jpg",
+  "crop": [60, 39, 3079, 1240]
+ },
+ "feat-comfort-blink-set": {
+  "from": "One Touch Indicator/20260928_223820.jpg",
+  "crop": [600, 890, 3098, 1188]
+ },
+ "feat-comfort-blink": {
+  "from": "One Touch Indicator/20260928_223827.jpg",
+  "crop": [720, 880, 3098, 1168]
+ },
+ "feat-comfort-plus": {
+  "from": "Driving Modes/20260927_141207.jpg",
+  "crop": [628, 328, 2982, 1142]
+ },
+ "feat-default-mode": {
+  "from": "Custom Dashes/20260928_223646.jpg",
+  "crop": [468, 950, 3122, 1211]
+ },
+ "feat-sport-plus": {
+  "from": "Driving Modes/20260927_141214.jpg",
+  "crop": [858, 398, 2882, 1091]
+ },
+ "feat-xview-menu": {
+  "from": "xView/20260928_223925.jpg",
+  "crop": [260, 780, 3418, 1299]
+ },
+ "feat-xview": {
+  "from": "xView/20260928_223933.jpg",
+  "crop": [470, 800, 3278, 1238]
+ },
+ "hs-hero": {
+  "from": "Automatic Heated Seats/20260927_141127.jpg",
+  "crop": [2150, 330, 1558, 1079]
+ },
+ "hs-menu": {
+  "from": "Automatic Heated Seats/20260927_141122.jpg",
+  "crop": [680, 320, 3018, 1129]
+ },
+ "idrive-7": {
+  "from": "iDrive 7 Or 8/iDrive 7 Dash.jpg",
+  "crop": [96, 308, 1800, 768]
+ },
+ "idrive-8": {
+  "from": "iDrive 7 Or 8/iDrive 8 Dash - Damian B Oh, CC BY-SA 4.0.jpg",
+  "crop": [190, 1160, 2480, 1058]
+ },
+ "look-cluster-1": {
+  "from": "Custom Cluster/20261211_174449.jpg",
+  "crop": [0, 0, 3081, 1207]
+ },
+ "look-cluster-2": {
+  "from": "Custom Cluster/20261211_174501.jpg",
+  "crop": [0, 0, 3066, 1159]
+ },
+ "look-cluster-3": {
+  "from": "Custom Cluster/20261211_174515.jpg",
+  "crop": [0, 0, 3126, 1031]
+ },
+ "look-cluster-4": {
+  "from": "Custom Cluster/20261211_174521.jpg",
+  "crop": [0, 0, 2905, 951]
+ },
+ "look-cluster-5": {
+  "from": "Custom Cluster/20261211_174524.jpg",
+  "crop": [0, 2, 3112, 1190]
+ },
+ "look-cluster-6": {
+  "from": "Custom Cluster/20261211_174530.jpg",
+  "crop": [0, 2, 3294, 1271]
+ },
+ "look-cluster-7": {
+  "from": "Custom Cluster/20261211_174535.jpg",
+  "crop": [0, 0, 3178, 1112]
+ },
+ "look-cluster-8": {
+  "from": "Custom Cluster/20261211_174539.jpg",
+  "crop": [0, 0, 2970, 1304]
+ },
+ "look-hud-1": {
+  "from": "Custom HUD/20261211_174754.jpg",
+  "crop": [1075, 1132, 2400, 1200]
+ },
+ "look-hud-2": {
+  "from": "Custom HUD/20261211_174849.jpg",
+  "crop": [892, 1098, 2400, 1200]
+ },
+ "look-hud-3": {
+  "from": "Custom HUD/20261211_174901.jpg",
+  "crop": [958, 1170, 2400, 1200]
+ },
+ "look-hud-4": {
+  "from": "Custom HUD/20261211_174913.jpg",
+  "crop": [858, 1085, 2400, 1200]
+ },
+ "look-hud-5": {
+  "from": "Custom HUD/20261211_174938.jpg",
+  "crop": [752, 1028, 2402, 1201]
+ },
+ "look-hud-6": {
+  "from": "Custom HUD/20261211_174948.jpg",
+  "crop": [882, 1208, 2398, 1199]
+ },
+ "look-hud-styles": {
+  "from": "Custom HUD/HUD customize.jpg",
+  "crop": [0, 0, 3382, 1223]
+ },
+ "rs-idrive-menu": {
+  "from": "Remote Start/20260927_141344.jpg",
+  "crop": [688, 408, 2862, 1082]
+ },
+ "rs-idrive-setting": {
+  "from": "Remote Start/20260927_141348.jpg",
+  "crop": [718, 450, 2812, 1041]
+ },
+ "style-stock": {
+  "from": "Custom Dashes/20261029_015537.jpg",
+  "crop": [440, 1950, 2120, 770]
+ },
+ "style-m-performance": {
+  "from": "Custom Dashes/20261029_015612.jpg",
+  "quad": [[440.77, 1943.61], [2568.7, 1938.77], [442.69, 2715.23], [2570.62, 2710.39]],
+  "size": [2120, 770]
+ },
+ "style-full-m": {
+  "from": "Custom Dashes/20261029_015448.jpg",
+  "quad": [[391.96, 1935.47], [2533.57, 1928.52], [392.72, 2709.33], [2534.33, 2702.37]],
+  "size": [2120, 770]
+ },
+ "style-alpina": {
+  "from": "Custom Dashes/20261029_015649.jpg",
+  "quad": [[449.73, 1899.52], [2572.94, 1912.05], [446.09, 2668.04], [2569.3, 2680.57]],
+  "size": [2120, 770]
+ }
+}

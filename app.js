@@ -1,7 +1,9 @@
 // Where enquiries are emailed. FormSubmit.co forwards form posts to the business Gmail; this is its alias, so the address isn't in the code.
 const ENQUIRY_EMAIL = "5032f7264e4468c244df70bc8821d656";
-// Shown to customers if a quote fails to send
+// Shown to customers: footer, quote page, thank-you page and emails
 const CONTACT_EMAIL = "redlinecodingperth@gmail.com";
+const INSTAGRAM = "https://www.instagram.com/redlinecodingperth/";
+const contactLinks = () => `<a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a> or message <a href="${INSTAGRAM}" target="_blank" rel="noopener">@redlinecodingperth</a> on Instagram`;
 
 const UNSURE = "__unsure";
 const OTHER = "__other";
@@ -13,6 +15,7 @@ const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const money = (n) => `$${n}`;
 const sum = (arr) => arr.reduce((a, b) => a + b, 0);
+const track = (name, data) => { if (typeof gtag === "function") gtag("event", name, data); }; // Google Analytics
 
 function fill(select, items, placeholder) {
   select.innerHTML = "";
@@ -37,6 +40,27 @@ function store(key, value) {
 }
 function load(key) {
   try { return JSON.parse(sessionStorage.getItem(key)); } catch { return null; }
+}
+
+// tools/prerender.ps1 opens each page with this hash to save its static copy, so skip anything that marks up the page afterwards
+const PRERENDER = location.hash === "#prerender";
+
+// Fill a part of the page. The page ships with a saved copy of it; if that's already right, leave it alone
+// so photos don't reload and nothing flickers.
+function setHtml(el, html) {
+  const t = document.createElement("template");
+  t.innerHTML = html;
+  if (t.innerHTML !== el.innerHTML) el.innerHTML = html;
+}
+
+// A photo: sharp AVIF versions in a few sizes (the browser picks one), with the JPEG for old browsers.
+// sizes: how wide it shows on the page. PHOTOS is in photos.js, made by tools/photos.py; if that file didn't load, use the JPEGs.
+const SIZES = typeof PHOTOS === "undefined" ? {} : PHOTOS;
+function photo(name, alt, sizes) {
+  const [w, h, widths] = SIZES[name] || [0, 0, []];
+  const img = `<img src="media/${name}.jpg"${w ? ` width="${w}" height="${h}"` : ""} alt="${esc(alt)}" loading="lazy" decoding="async">`;
+  if (!widths.length) return img;
+  return `<picture><source type="image/avif" srcset="${widths.map((x) => `media/${name}-${x}.avif ${x}w`).join(", ")}" sizes="${sizes}">${img}</picture>`;
 }
 
 // ---- pricing ----
@@ -68,8 +92,8 @@ function menuQuote(ids) {
   };
 }
 
-// Itemised quote for { services: [slug], features: [id], other: bool }
-function buildQuote({ services = [], features = [], other = false }) {
+// Itemised quote for { services: [slug], features: [id], other: bool, where: "mobile" | "drop" | "" (not decided) }
+function buildQuote({ services = [], features = [], other = false, where = "" }) {
   const lines = [], discounts = [];
   const addOnDiscount = (item) => {
     if (item.addOn && services.includes(item.addOn.with))
@@ -91,7 +115,61 @@ function buildQuote({ services = [], features = [], other = false }) {
 
   const full = sum(lines.map((l) => l.price || 0));
   const saved = sum(discounts.map((d) => d.amount));
-  return { lines, discounts, full, saved, total: full - saved, count: lines.length, other };
+  const items = full - saved;
+  // A small mobile job is topped up to the minimum. With "Other coding" ticked the real total isn't known yet.
+  const topUp = where === "mobile" && lines.length && !other ? Math.max(0, MOBILE_MIN - items) : 0;
+  return {
+    lines, discounts, full, saved, items, topUp, where, total: items + topUp, count: lines.length, other,
+    apps: services.includes("idrive-apps"), appsOnly: services.includes("idrive-apps") && lines.length === 1,
+    noPrice: other && lines.length === 1, // only "Other coding": nothing to add up yet
+  };
+}
+
+const totalText = (q) => (q.noPrice ? "To be quoted" : `${money(q.total)} AUD${q.other ? " + other coding to quote" : ""}`);
+
+// What they pay if the car turns out not to take it
+const payNote = (q) => {
+  const what = q.appsOnly ? "the apps can't be installed on your car" : "your car can't be coded";
+  if (q.where === "mobile") return `If ${what}, you only pay ${money(MOBILE_MIN)} for the trip.`;
+  if (q.where === "drop") return `If ${what}, you pay nothing.`;
+  return `If ${what}, drop-off costs nothing and a mobile visit is ${money(MOBILE_MIN)}.`;
+};
+
+// Said when the minimum could change the price: a small job, or one we haven't priced yet
+const minNote = (q) => {
+  if (q.topUp) return `Drop the car off instead and it's ${money(q.items)}.`;
+  if (q.where === "drop" || (q.items >= MOBILE_MIN && !q.noPrice)) return "";
+  return `Mobile visits are ${money(MOBILE_MIN)} minimum.`;
+};
+
+// ---- what the customer has picked so far ----
+// Kept until the tab closes, so it follows them from page to page and shows as a count on "Get a quote"
+function getPicks() {
+  const p = load("rc-picks") || {};
+  return {
+    services: (p.services || []).filter((s) => SERVICES[s] && !SERVICES[s].menu),
+    features: (p.features || []).filter((id) => FEATURES.some((f) => f.id === id)),
+    other: !!p.other,
+  };
+}
+function savePicks(p) {
+  store("rc-picks", p);
+  showPickCount();
+}
+function showPickCount() {
+  const p = getPicks(), n = p.services.length + p.features.length + (p.other ? 1 : 0);
+  document.querySelectorAll(".nav-links a[data-quote]").forEach((a) => {
+    a.querySelector(".nav-count")?.remove();
+    if (n) a.insertAdjacentHTML("beforeend", `<span class="nav-count" aria-label="(${n} picked)">${n}</span>`);
+  });
+}
+
+// Which site or app this visit came from (or the utm_source tag on the link), so the quote email can say
+function rememberSource() {
+  if (load("rc-source")) return;
+  let from = new URLSearchParams(location.search).get("utm_source") || "";
+  try { from = from || new URL(document.referrer).hostname.replace(/^www\./, ""); } catch { /* opened directly */ }
+  if (from !== location.hostname) store("rc-source", from.slice(0, 60) || "Opened directly");
 }
 
 // ---- links to the quote page ----
@@ -118,7 +196,7 @@ function renderChrome() {
         <span class="f-icon" aria-hidden="true">${ICONS[s.icon] || ""}</span>
         <span>${esc(s.name)}<small>${s.fixed ? "" : "From "}${money(s.price)} · ${esc(s.time)}</small></span>
       </a>`).join("");
-    nav.outerHTML = `
+    setHtml(nav, `
       <div class="mstripe" aria-hidden="true"></div>
       <nav class="nav" aria-label="Main">
         <div class="wrap nav-inner">
@@ -130,7 +208,7 @@ function renderChrome() {
             <a href="${home}#services">Services</a>
             <a href="${home}#how">How it works</a>
             <a href="${faq}">FAQ</a>
-            <a class="btn btn-primary btn-sm" href="enquire.html" data-quote>Get a quote</a>
+            <a class="btn btn-primary btn-sm" href="${quoteHref()}" data-quote>Get a quote</a>
           </div>
           <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="nav-panel" aria-label="Open menu">
             <span></span><span></span>
@@ -144,11 +222,11 @@ function renderChrome() {
               <a href="${home}#how">How it works</a>
               <a href="cars.html">Cars we code</a>
               <a href="${faq}">FAQ</a>
-              <a href="enquire.html">Get a quote</a>
+              <a href="${quoteHref()}" data-quote>Get a quote</a>
             </div>
           </div>
         </div>
-      </nav>`;
+      </nav>`);
 
     // phone menu
     const toggle = document.querySelector(".nav-toggle"), panel = $("nav-panel");
@@ -166,7 +244,7 @@ function renderChrome() {
   const foot = $("site-footer");
   if (foot) {
     const links = Object.values(SERVICES).map((s) => `<a href="${s.page}">${esc(s.name)}</a>`).join("");
-    foot.outerHTML = `
+    setHtml(foot, `
       <footer class="footer">
         <div class="mstripe" aria-hidden="true"></div>
         <div class="wrap">
@@ -174,9 +252,10 @@ function renderChrome() {
             <div class="foot-about">
               <p class="foot-brand">REDLINE <b>CODING</b></p>
               <p>Independent BMW coding in Perth. We switch on factory features already in your car's software. Mobile across Perth, or drop-off.</p>
-              <a class="btn btn-primary btn-sm" href="enquire.html">Get a quote</a>
+              <a class="btn btn-primary btn-sm" href="${quoteHref()}" data-quote>Get a quote</a>
+              <p class="foot-contact">Email ${contactLinks()}.</p>
               <div class="foot-social">
-                <a href="https://www.instagram.com/redlinecodingperth/" target="_blank" rel="noopener" aria-label="Redline Coding on Instagram" title="Instagram"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1.2" fill="currentColor" stroke="none"/></svg></a>
+                <a href="${INSTAGRAM}" target="_blank" rel="noopener" aria-label="Redline Coding on Instagram" title="Instagram"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1.2" fill="currentColor" stroke="none"/></svg></a>
                 <a href="https://www.tiktok.com/@redline.coding" target="_blank" rel="noopener" aria-label="Redline Coding on TikTok" title="TikTok"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></svg></a>
                 <a href="https://share.google/6yGSnhQcemCVBCfMC" target="_blank" rel="noopener" aria-label="Redline Coding on Google" title="Google"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.48 10.92v3.28h7.84c-.24 1.84-.853 3.187-1.787 4.133-1.147 1.147-2.933 2.4-6.053 2.4-4.827 0-8.6-3.893-8.6-8.72s3.773-8.72 8.6-8.72c2.6 0 4.507 1.027 5.907 2.347l2.307-2.307C18.747 1.44 16.133 0 12.48 0 5.867 0 .307 5.387.307 12s5.56 12 12.173 12c3.573 0 6.267-1.173 8.373-3.36 2.16-2.16 2.84-5.213 2.84-7.667 0-.76-.053-1.467-.173-2.053H12.48z"/></svg></a>
               </div>
@@ -192,7 +271,7 @@ function renderChrome() {
               <a href="/#about">About</a>
               <a href="cars.html">Cars we code</a>
               <a href="${faq}">FAQ</a>
-              <a href="enquire.html">Get a quote</a>
+              <a href="${quoteHref()}" data-quote>Get a quote</a>
               <a href="privacy.html">Privacy</a>
               <a href="terms.html">Terms</a>
             </div>
@@ -200,18 +279,17 @@ function renderChrome() {
           <p class="disclaimer">Redline Coding is an independent business. It is not affiliated with, authorised by, sponsored by or endorsed by BMW AG, BMW M GmbH, Bayerische Motoren Werke AG, Toyota Motor Corporation, or any of their subsidiaries or dealers. BMW, M, iDrive, Supra and all related model names are trademarks of their respective owners and are used on this site only to identify compatible vehicles.</p>
           <p class="copy">© ${thisYear} Redline Coding · ABN 55 424 847 928 · Perth, WA</p>
         </div>
-      </footer>`;
+      </footer>`);
   }
 }
 
 // "Home / Remote Engine Start" above the hero on inner pages
 function renderCrumbs() {
-  const hero = document.querySelector(".hero .wrap");
-  const svc = SERVICES[pageService];
+  const root = $("crumbs");
+  if (!root) return;
   const pages = { quote: "Get a quote", privacy: "Privacy", terms: "Terms", cars: "Cars we code" };
-  const here = svc ? svc.name : pages[document.body.dataset.page] || "";
-  if (!hero || !here) return;
-  hero.insertAdjacentHTML("afterbegin", `
+  const here = SERVICES[pageService]?.name || pages[document.body.dataset.page];
+  setHtml(root, `
     <nav class="crumbs" aria-label="Breadcrumb">
       <a href="/">Home</a><span aria-hidden="true">/</span><span aria-current="page">${esc(here)}</span>
     </nav>`);
@@ -236,7 +314,7 @@ function svcCard(s) {
   return `
     <a class="svc-card" href="${s.page}">
       ${s.img
-        ? `<div class="svc-cover"><img src="media/${s.img}.jpg" alt="" loading="lazy"${s.coverPos ? ` style="object-position: ${s.coverPos}"` : ""}></div>`
+        ? `<div class="svc-cover">${photo(s.img, "", "(max-width: 760px) 100vw, 430px")}</div>`
         : `<div class="f-icon" aria-hidden="true">${ICONS[s.icon] || ""}</div>`}
       <div class="svc-body">
         <h3>${esc(s.name)}</h3>
@@ -244,20 +322,20 @@ function svcCard(s) {
         ${feats}
         <p class="svc-meta"><span>${s.fixed ? "" : "From "}<b>${money(s.price)}</b></span><span>${esc(s.time)}</span></p>
         ${s.addOn ? `<p class="svc-deal">Only ${esc(addOnText(s))}</p>` : ""}
-        ${s.menu ? `<p class="svc-deal">${dealsText()}</p>` : ""}
+        ${s.menu ? `<p class="svc-deal">Features priced ${dealRange()}: ${dealsText()}</p>` : ""}
         <span class="svc-more">${s.menu ? "See the full menu" : "Details and eligibility"} <span aria-hidden="true">→</span></span>
       </div>
     </a>`;
 }
 
-function ctaCard(note = "Free quote, confirmed from your VIN. You only pay once it's working.") {
+function ctaCard(note = "We confirm the price from your VIN before you book.") {
   return `
     <div class="cta-card">
       <div>
-        <h2>Ready when you are.</h2>
+        <h2>Get a free quote</h2>
         <p>${esc(note)}</p>
       </div>
-      <a class="btn btn-primary" href="enquire.html" data-quote>Get a quote</a>
+      <a class="btn btn-primary" href="${quoteHref()}" data-quote>Get a quote</a>
     </div>`;
 }
 
@@ -279,13 +357,13 @@ function renderClosing() {
 function renderServiceCards() {
   const root = $("service-cards");
   if (!root) return;
-  root.innerHTML = Object.values(SERVICES).map(svcCard).join("") + `
+  setHtml(root, Object.values(SERVICES).map(svcCard).join("") + `
     <a class="svc-card svc-card-alt" href="enquire.html?other=1">
       <div class="f-icon" aria-hidden="true">${ICONS.chat}</div>
       <div class="svc-alt-text"><h3>Something else?</h3>
       <p>Looking for another BMW coding feature? Tell us what you're after and we'll let you know if your car can have it.</p></div>
       <span class="svc-more">Ask us <span aria-hidden="true">→</span></span>
-    </a>`;
+    </a>`);
 }
 
 // Bundle banners for every add-on discount (services or menu features).
@@ -307,7 +385,7 @@ function renderBundles() {
     })),
   ].filter((o) => !pageService || o.pages.includes(pageService));
 
-  root.innerHTML = offers.map(({ item, q, href }) => {
+  setHtml(root, offers.map(({ item, q, href }) => {
     const base = SERVICES[item.addOn.with];
     return `
       <div class="bundle">
@@ -321,24 +399,26 @@ function renderBundles() {
           <a class="btn btn-primary" href="${href}">Book the bundle</a>
         </div>
       </div>`;
-  }).join("");
+  }).join(""));
 }
 
 // ---- compact item rows (Coding Menu page and quote page) ----
 const CHEVRON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
 let rowCount = 0;
 
-function itemRow({ kind, id, name, price, sub, desc, note, link, checked, img, icon, closeUp }) {
+// anchor: the row can be linked to (coding-menu.html#start-stop opens it).
+// more: [address, text] of an extra link under the description.
+function itemRow({ kind, id, name, price, sub, desc, note, link, more, checked, img, icon, closeUp, anchor }) {
   const did = `item-desc-${++rowCount}`;
   const photos = [].concat(img || []);
   const thumb = photos.length
     ? `<img class="item-thumb" src="media/${photos[0]}-sm.jpg" alt="" loading="lazy">`
     : icon ? `<span class="item-thumb item-icon" aria-hidden="true">${ICONS[icon] || ""}</span>` : "";
   const shots = photos.length
-    ? `<div class="item-shots${closeUp ? " item-shots-sm" : ""}">${photos.map((p) => `<img src="media/${p}.jpg" alt="${esc(name)} on a BMW" loading="lazy">`).join("")}</div>`
+    ? `<div class="item-shots${closeUp ? " item-shots-sm" : ""}">${photos.map((p) => photo(p, `${name} on a BMW`, photos.length > 1 ? "(max-width: 560px) 100vw, 450px" : "(max-width: 560px) 100vw, 860px")).join("")}</div>`
     : "";
   return `
-    <div class="item">
+    <div class="item"${anchor ? ` id="${esc(id)}"` : ""}>
       <label class="item-main">
         <input type="checkbox" data-kind="${kind}" value="${esc(id)}" ${checked ? "checked" : ""}>
         <span class="item-box" aria-hidden="true"></span>
@@ -354,6 +434,7 @@ function itemRow({ kind, id, name, price, sub, desc, note, link, checked, img, i
           <p>${esc(desc)}</p>
           ${note ? `<p class="item-fine">${esc(note)}</p>` : ""}
           ${link ? `<p><a href="${link}">Details and eligibility →</a></p>` : ""}
+          ${more ? `<p><a href="${more[0]}">${esc(more[1])} →</a></p>` : ""}
         </div>
       </div>` : ""}
     </div>`;
@@ -364,7 +445,10 @@ const MAX_OPEN_ROWS = 2; // opening another row closes the one opened longest ag
 // Row details slide open and closed (CSS, driven by aria-expanded on the arrow button)
 function wireRows(root) {
   const open = []; // expanded arrow buttons, oldest first
-  const setOpen = (btn, on) => btn.setAttribute("aria-expanded", String(on));
+  const setOpen = (btn, on) => {
+    btn.setAttribute("aria-expanded", String(on));
+    if (on) btn.closest(".item").classList.add("seen"); // its photos only download from now on (styles.css)
+  };
   root.addEventListener("click", (e) => {
     const btn = e.target.closest(".item-more");
     if (!btn) return;
@@ -380,7 +464,9 @@ function wireRows(root) {
   // Start loading a row's photos once the pointer or focus reaches its arrow, so they're ready as it opens
   const warm = (e) => {
     const btn = e.target.closest?.(".item-more");
-    if (btn) $(btn.getAttribute("aria-controls")).querySelectorAll('img[loading="lazy"]').forEach((img) => { img.loading = "eager"; });
+    if (!btn) return;
+    btn.closest(".item").classList.add("seen");
+    $(btn.getAttribute("aria-controls")).querySelectorAll('img[loading="lazy"]').forEach((img) => { img.loading = "eager"; });
   };
   root.addEventListener("pointerover", warm);
   root.addEventListener("focusin", warm);
@@ -395,13 +481,19 @@ function nextDealHint(n) {
   if (!n) return "";
   const next = MENU_DEALS.packs.find((p) => p.count > n);
   if (next) return ` · Add ${next.count - n} more and pay ${money(next.price)} for ${next.count}`;
-  const left = DEAL_FEATURES.length - n;
-  return left > 0 ? ` · Add ${left} more and get all ${DEAL_FEATURES.length} for ${money(MENU_DEALS.all)}` : "";
+  // only the 3 and 4 Series can have every one of them
+  return n < DEAL_FEATURES.length ? ` · All ${DEAL_FEATURES.length} for ${money(MENU_DEALS.all)} on the 3 and 4 Series` : "";
 }
 
 function dealsText() {
   return [...MENU_DEALS.packs.map((p) => `Any ${p.count} for ${money(p.price)}`), `All ${DEAL_FEATURES.length} for ${money(MENU_DEALS.all)}`].join(" · ");
 }
+
+// The deals only cover the features in this price range
+const dealRange = () => {
+  const p = DEAL_FEATURES.map((f) => f.price);
+  return `${money(Math.min(...p))} to ${money(Math.max(...p))}`;
+};
 
 // Small line under a feature's name: which models it's for, what it needs, and any add-on price
 function featureSub(f) {
@@ -409,38 +501,323 @@ function featureSub(f) {
 }
 
 // ---- Coding Menu page ----
+function menuSummary(ids) {
+  if (!ids.length) return `<b>${dealsText()}</b>`;
+  const m = menuQuote(ids);
+  return `${m.count} selected · Total <b class="total-num">${money(m.total)}</b>` +
+    (m.saved ? ` <span class="save-pill">Save ${money(m.saved)}</span>` : "") + nextDealHint(m.dealCount) +
+    (m.total < MOBILE_MIN && !getPicks().services.length ? ` · Mobile visits are ${money(MOBILE_MIN)} minimum` : "");
+}
+
 function renderMenu() {
   const root = $("menu");
   if (!root) return;
   const groups = [...new Set(FEATURES.map((f) => f.group))];
-  root.innerHTML = groups.map((g) => `
+  setHtml(root, groups.map((g) => `
     <h3 class="item-group">${esc(g)}</h3>
     <div class="items">
       ${FEATURES.filter((f) => f.group === g)
-        .map((f) => itemRow({ kind: "feature", id: f.id, name: f.name, price: money(f.price), sub: featureSub(f), desc: f.desc, note: f.note, img: f.img, icon: f.icon, closeUp: f.closeUp }))
+        .map((f) => itemRow({ kind: "feature", id: f.id, name: f.name, price: money(f.price), sub: featureSub(f), desc: f.desc, note: f.note, more: f.more, img: f.img, icon: f.icon, closeUp: f.closeUp, anchor: true }))
         .join("")}
     </div>`).join("") + `
     <div class="total-bar">
-      <p id="menuSummary"></p>
+      <p id="menuSummary">${menuSummary([])}</p>
       <a class="btn btn-primary btn-sm" href="enquire.html" data-quote>Get a quote</a>
-    </div>`;
+    </div>`);
   wireRows(root);
 
   const update = () => {
     menuPicked = picked(root, "feature");
     updateQuoteLinks();
-    const el = $("menuSummary");
-    if (!menuPicked.length) {
-      el.innerHTML = `<b>${dealsText()}</b>`;
-      return;
-    }
-    const m = menuQuote(menuPicked);
-    const more = nextDealHint(m.dealCount);
-    el.innerHTML = `${m.count} selected · Total <b class="total-num">${money(m.total)}</b>` +
-      (m.saved ? ` <span class="save-pill">Save ${money(m.saved)}</span>` : "") + more;
+    $("menuSummary").innerHTML = menuSummary(menuPicked);
   };
-  root.addEventListener("change", update);
-  update();
+  // The browser can bring back old ticks after "Back", so always start from what's saved
+  const restore = () => {
+    const saved = getPicks().features;
+    root.querySelectorAll('input[data-kind="feature"]').forEach((i) => { i.checked = saved.includes(i.value); });
+    update();
+  };
+  root.addEventListener("change", () => {
+    update();
+    savePicks({ ...getPicks(), features: menuPicked });
+  });
+  addEventListener("pageshow", (e) => { if (e.persisted || load("rc-picks")) restore(); });
+  restore();
+}
+
+// coding-menu.html#start-stop scrolls to that feature and opens it
+function openLinkedRow() {
+  const id = location.hash.slice(1);
+  const row = $("menu") && FEATURES.some((f) => f.id === id) && $(id);
+  if (!row) return;
+  const btn = row.querySelector(".item-more");
+  if (btn.getAttribute("aria-expanded") !== "true") btn.click();
+  row.scrollIntoView({ block: "start", behavior: "instant" });
+  row.classList.remove("item-flash");
+  void row.offsetWidth; // so the highlight plays again if the same link is used twice
+  row.classList.add("item-flash");
+}
+
+// ---- cluster styles: drag the line between the standard dash and a coded one ----
+function compareStyles() {
+  const box = $("compare");
+  if (!box) return;
+  const range = box.querySelector("input"), tag = box.querySelector(".compare-tag-new");
+  const buttons = [...document.querySelectorAll("[data-style]")];
+  const move = (x) => box.style.setProperty("--x", `${Math.min(100, Math.max(0, x))}%`);
+  range.addEventListener("input", () => move(+range.value)); // keyboard and screen readers
+  const follow = (e) => {
+    const r = box.getBoundingClientRect(), x = ((e.clientX - r.left) / r.width) * 100;
+    range.value = x;
+    move(x);
+  };
+  // On a phone the line waits for a sideways drag or a tap, so scrolling past doesn't move it
+  box.addEventListener("pointerdown", (e) => {
+    if (e.button) return;
+    box.setPointerCapture(e.pointerId);
+    if (e.pointerType === "mouse") follow(e);
+  });
+  box.addEventListener("pointermove", (e) => { if (box.hasPointerCapture(e.pointerId)) follow(e); });
+  box.addEventListener("click", (e) => { if (e.detail) follow(e); });
+  const pick = (btn) => {
+    buttons.forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+    box.querySelectorAll("[data-shot]").forEach((s) => s.classList.toggle("on", s.dataset.shot === btn.dataset.style));
+    tag.textContent = btn.textContent;
+  };
+  buttons.forEach((b) => b.addEventListener("click", () => pick(b)));
+
+  // "Add to my quote" ticks the same box as the menu row
+  const add = $("addCluster"), tick = document.querySelector('#menu input[value="cluster"]');
+  const label = () => { add.textContent = tick.checked ? "Added to your quote ✓" : `Add cluster style, ${money(FEATURES.find((f) => f.id === "cluster").price)}`; };
+  add.addEventListener("click", () => tick.click());
+  $("menu").addEventListener("change", label);
+  addEventListener("pageshow", label);
+  label();
+}
+
+// ---- eligibility rules, shared by the checkers ----
+// ans: the answers so far, { month, year, engine, trans, cluster, dap, acc, sli, heated }, "" when not answered
+// cluster: "yes" = digital dash beside a separate centre screen, "curved" = the long curved screen, "no" = dials with needles
+
+// The car's build date against a "2020-07" month: -1 before it, 0 in it, 1 after it, null when we can't tell
+function builtVs(ans, ym) {
+  const y = +ans.year, m = +ans.month, [ry, rm] = ym.split("-").map(Number);
+  return !y ? null : y !== ry ? Math.sign(y - ry) : m ? Math.sign(m - rm) : null;
+}
+
+// Leaves out versions that weren't being built at the car's build date (vehicles.js `first` and `last`)
+const builtThen = (cars, ans) => cars.filter((c) => !(c.first && builtVs(ans, c.first) === -1) && !(c.last && builtVs(ans, c.last) === 1));
+const isPre = (c) => c.code.includes("pre-LCI"), isFacelift = (c) => c.code.includes("LCI") && !isPre(c);
+
+// "5 Series", or "M3" for the Coding Menu's list of M models
+const modelOf = (c, modelName) => (modelName === "M models" ? c.label.split(" (")[0].replace(/ (pre-)?facelift/, "") : modelName);
+// "facelift 5 Series", "G20 3 Series"
+const versionOf = (c, modelName) => `${isPre(c) ? "pre-facelift" : isFacelift(c) ? "facelift" : c.code} ${modelOf(c, modelName)}`;
+const isLocked = (ans) => builtVs(ans, "2021-02") === 1; // March 2021 or later
+const LOCKED = "Your car was built in March 2021 or later. BMW locked the coding on cars from that date, so it can't be coded.";
+const CURVED = "The long curved screen means iDrive 8 or newer. BMW locked the coding on those cars, so yours can't be coded.";
+const MENU_ROWS = new Set(Object.values(MENU_VEHICLES).flatMap((models) => Object.values(models).flat()));
+
+// "2020-07" as "July 2020"
+function monthName(ym) {
+  const [y, m] = ym.split("-");
+  return new Date(y, m - 1).toLocaleDateString("en-AU", { month: "long", year: "numeric" });
+}
+
+// Which iDrive a car has (vehicles.js `idrive7`): 6 or 7, or what's needed to tell: "date", "dash" or "vin"
+function iDriveOf(c, ans) {
+  if (!c.idrive7) return 7;
+  const from = (rule) => {
+    if (typeof rule === "boolean") return rule ? 7 : 6;
+    const start = builtVs(ans, rule[0]), sure = rule[1] ? builtVs(ans, rule[1]) : -1;
+    if (start === -1) return 6;
+    if (sure !== null && sure >= 0) return 7;
+    return +ans.year && (!rule[1] || (start !== null && sure !== null)) ? "vin" : "date";
+  };
+  const digital = from(c.idrive7.digital), dials = from(c.idrive7.dials);
+  if (ans.cluster === "yes") return digital;
+  if (ans.cluster === "no") return dials;
+  return digital === dials ? digital : "dash";
+}
+
+// Why, in a sentence. "" when it only needs the build date, which is asked for anyway.
+function iDriveWhy(c, modelName, ans) {
+  const { digital, dials } = c.idrive7, state = iDriveOf(c, ans);
+  const withDash = (cluster) => iDriveOf(c, { ...ans, cluster });
+  const name = (isPre(c) ? "Pre-facelift " : "") + modelOf(c, modelName);
+  const cars = /Series$/.test(name) ? `${name} cars` : `${name}s`;
+  if (state === 6) {
+    if (withDash("") === 6) return digital ? `${cars} built before ${monthName(digital[0])} have iDrive 6.` : `${cars} have iDrive 6.`;
+    return `${cars} with needles on the dash have iDrive 6${dials ? ` if they were built before ${monthName(dials[0])}` : ""}.`;
+  }
+  if (state === "dash") {
+    if (withDash("yes") !== 7) return "This car has iDrive 6 if the dash has needles. If it's fully digital, it could have iDrive 7.";
+    return withDash("no") === 6 ? "This car has iDrive 7 if the dash is fully digital, and iDrive 6 if it has needles."
+      : "This car has iDrive 7 if the dash is fully digital. If it has needles, it could have iDrive 6.";
+  }
+  if (!+ans.year) return "";
+  const [start, sure] = ans.cluster === "no" ? dials : digital;
+  const which = String(digital) === String(dials) ? cars : `${cars} with ${ans.cluster === "no" ? "needles on the dash" : "a digital dash"}`;
+  if (!sure) return `Some ${which} have iDrive 7 and some have iDrive 6. Your VIN shows which one yours has.`;
+  return `${which} changed from iDrive 6 to iDrive 7 around ${monthName(start)}${state === "date" ? ", so we need the build month." : ". Your VIN shows which one yours has."}`;
+}
+
+// For the "Cars we code" page: when this model has iDrive 6
+function iDriveNote({ digital, dials }) {
+  if (!digital) return "These have iDrive 6.";
+  if (digital === true) return `Cars with needles on the dash built before ${monthName(dials[0])} have iDrive 6.${dials[1] ? "" : " Some later ones do too."}`;
+  return `Cars built before ${monthName(digital[0])} have iDrive 6.${String(digital) === String(dials) ? "" : " So do later ones with needles on the dash."}`;
+}
+
+// Can these versions of a model be coded? "no" beats "check" beats nothing (yes). info: worth knowing either way.
+// versions: every version of the model. mismatch: set when the car they picked wasn't being built at their build date.
+// some: iDrive 6 or an X1 or X2, so only part of the Coding Menu. needMonth, needDash: the answer that would settle it.
+function carReasons(candidates, modelName, ans, versions = candidates) {
+  const no = [], check = [], info = [];
+  const menu = MENU_ROWS.has(candidates[0]); // a Coding Menu car, otherwise remote start
+  const possible = builtThen(candidates, ans);
+  let live = candidates.filter((c) => c.status !== "excluded");
+  if (!possible.length) {
+    const when = +ans.month ? `${new Date(2000, ans.month - 1).toLocaleDateString("en-AU", { month: "long" })} ${ans.year}` : ans.year;
+    const picked = candidates.length === 1 && versions.length > 1; // they chose the version, it wasn't filled in for them
+    const name = picked || modelName !== "M models" ? modelOf(candidates[0], modelName) : "M car";
+    const cant = menu ? "can't be coded" : "can't have remote start";
+    const lines = [`The ${picked ? versionOf(candidates[0], modelName) : name} wasn't being built in ${when}.`];
+    // A 5 Series, 7 Series, M5 or Supra could be another version in the list. Elsewhere the others are different bodies, like a coupe and a convertible.
+    const others = versions.filter((c) => modelOf(c, modelName) === modelOf(candidates[0], modelName));
+    const fits = others.some(isFacelift) || modelName === "Supra" ? builtThen(others, ans) : [];
+    const ok = fits.some((c) => !carReasons([c], modelName, ans).no.length);
+    if (ok) lines.push(`If the date is right, pick the ${fits.length > 1 ? `facelift or pre-facelift ${name}` : versionOf(fits[0], modelName)} above.`);
+    else if (candidates.every((c) => c.firstGen)) lines.push("Check the model and the build date.");
+    else if (isLocked(ans) && !picked) return { no: [LOCKED], check, info, live: [] };
+    else if (isLocked(ans)) lines.push("If the date is right, your car can't be coded. BMW locked the coding on cars built from March 2021.");
+    else if (fits.length) lines.push(`If the date is right, yours is the ${versionOf(fits[0], modelName)}, which ${cant}.`);
+    else if (picked) lines.push(`If the date is right, yours is an older ${name}, which ${cant}.`);
+    else return { no: [`${/^[8MX]/.test(name) ? "An" : "A"} ${name} built in ${when} is an older model.`], check, info, live: [] };
+    return { no, check, info, live: [], mismatch: { lines, ok } };
+  }
+  if (live.length === 0) {
+    no.push(candidates[0].note || "This model isn't supported.");
+    return { no, check, info, live };
+  }
+  live = possible.filter((c) => c.status !== "excluded");
+  if (live.length === 0) {
+    no.push(possible[0].note);
+    return { no, check, info, live };
+  }
+  if (ans.cluster === "curved" && !isLocked(ans)) {
+    if (builtVs(ans, "2021-02") === null) return { no: [CURVED], check, info, live };
+    return { no, check, info, live: [], mismatch: { title: "Build date and dash don't match", ok: true,
+      lines: ["BMW didn't fit the long curved screen to any car until mid-2021.", "Check the build date and the dash."] } };
+  }
+  // Built in the year of the facelift, but we don't have the month
+  let needMonth = live.some((c) => [isFacelift(c) && c.first, isPre(c) && c.last].some((ym) => ym && ym.startsWith(ans.year) && ans.year && builtVs(ans, ym) === null));
+  if (needMonth) check.push(`The facelift arrived during ${ans.year}, so we need the build month to know which version you have.`);
+  const mixed = live.length < possible.length || (candidates.length > 1 && candidates.some((c) => c.overlap));
+  if (mixed) check.push(`We can code some ${modelName === "M models" ? "M models" : modelName + " versions"} but not others. Your VIN shows which one you have.`);
+
+  const drives = live.map((c) => iDriveOf(c, ans)), all = (d) => drives.every((x) => x === d);
+  const whys = [...new Set(live.map((c, i) => (drives[i] === 7 ? "" : iDriveWhy(c, modelName, ans))))];
+  const needDash = all("dash");
+  if (all(6)) {
+    const why = whys.length === 1 ? whys[0] : "This car has iDrive 6.";
+    if (menu) check.push(`${why} We'll confirm the ticked features from your VIN.`);
+    else no.push(`${why} Remote start needs iDrive 7.`);
+  } else if (!all(7) && ans.year) {
+    const why = whys.length === 1 ? whys[0] : mixed || needMonth ? "" : "This car could have iDrive 6 or iDrive 7. Your VIN shows which.";
+    if (why) check.push(`${why} ${menu ? "iDrive 6 cars can only have some of the features." : "Remote start needs iDrive 7."}`);
+    if (+ans.year && all("date")) needMonth = true;
+  }
+  if (!no.length) for (const c of live) if (c.note) (c.status === "conditional" ? check : info).push(c.note);
+
+  const cutoff = live.find((c) => c.cutoff)?.cutoff;
+  if (cutoff) {
+    const y = ans.year, m = ans.month;
+    if (!y || y === UNSURE) {
+      // a pre-facelift car is always old enough, so the date only matters if it decides the iDrive
+      if (!live.every((c) => isPre(c)) || !(all(6) || all(7)))
+        check.push(`We need the build date. ${menu || all(7) ? "Anything from February 2021 or earlier qualifies. " : ""}It's on the sticker in the driver's door jamb.`);
+    } else if (+y > cutoff.year || (+y === cutoff.year && m && m !== UNSURE && +m >= cutoff.month)) {
+      no.push(LOCKED);
+    } else if (+y === cutoff.year && (!m || m === UNSURE)) {
+      check.push("Your car was built in 2021. January and February 2021 builds qualify, but March onwards don't. Please check the build month.");
+      needMonth = true;
+    }
+  }
+  // several versions can share a reason: say it once
+  return { no: [...new Set(no)], check: [...new Set(check)], info: [...new Set(info)], live, needMonth, needDash,
+    some: menu && live.every((c, i) => drives[i] === 6 || c.status === "conditional") };
+}
+
+// Which Coding Menu features a car can have, given the versions it could be and its equipment answers
+function featureFit(cars, ans) {
+  const drives = cars.map((c) => iDriveOf(c, ans));
+  return FEATURES.map((f) => {
+    // a model limit only rules the feature out when it applies to every version this could be
+    const found = cars.map((c) => carLimit(f, c.code));
+    const limits = found.map((l) => (l && l.state ? l : null));
+    const needs = [...new Set([...f.needs, ...found.flatMap((l) => (l && l.needs) || [])])];
+    const hit = limits.find(Boolean);
+    if (hit && limits.every((l) => l && l.state === "no")) return { f, state: "no", why: hit.why };
+    const needs7 = cars.map((c, i) => drives[i] !== 7 && f.idrive6 !== true && !f.idrive6?.includes(c.code)); // iDrive 6, or could be
+    if (needs7.every((n, i) => n && drives[i] === 6)) return { f, state: "no", why: "Needs iDrive 7" };
+    const missing = needs.filter((k) => ans[k] === "no");
+    const unknown = needs.filter((k) => ans[k] !== "yes" && ans[k] !== "no");
+    const label = (keys) => keys.map((k) => REQUIREMENTS[k].label).join(" + ");
+    if (missing.length) return { f, state: "no", why: `Needs ${label(missing)}` };
+    if (hit) return { f, state: "maybe", why: limits.every(Boolean) ? (limits.find((l) => l.state === "maybe") || hit).why : "Depends which version you have" };
+    // a digital dash settles the iDrive too, so asking for both would say it twice
+    const only = [unknown.length && label(unknown), needs7.some(Boolean) && !unknown.includes("cluster") && "iDrive 7"].filter(Boolean);
+    if (only.length) return { f, state: "maybe", why: `Only with ${only.join(" + ")}` };
+    return { f, state: "yes", why: "" };
+  });
+}
+
+// The two vehicle lists group some models differently ("F91/F92/F93" in one, "F91" in the other)
+const sameCar = (a, b) => a === b || a.split("/").includes(b) || b.split("/").includes(a);
+
+// Remember the car for the other checkers. Answers given earlier are kept only while it's still the same car.
+function saveCar(code, ans) {
+  const before = load("rc-car");
+  if (before && code.split("/").includes(before.code)) code = before.code; // keep "F92" when a checker only knows "F91/F92/F93"
+  store("rc-car", { code, ans: { ...(before && sameCar(before.code, code) ? before.ans : {}), ...ans } });
+}
+
+// ---- which iDrive is it? The "?" beside a question or a word opens pictures of both dashes ----
+const ASK = (label) => `<button type="button" class="ask-btn" aria-label="${label}" aria-expanded="false">?</button>`;
+
+// pick: on a checker, where tapping a picture answers the question
+function dashPictures(pick) {
+  const card = (photoName, answer, title, line, alt) => {
+    const inner = `${photo(photoName, alt, "(max-width: 640px) calc(100vw - 100px), 450px")}<b>${title}</b><span>${line}</span>`;
+    return pick ? `<button type="button" class="dash-pic" data-dash="${answer}">${inner}</button>` : `<div class="dash-pic">${inner}</div>`;
+  };
+  return `
+    <div class="dash-pics">
+      ${card("idrive-7", "yes", "iDrive 7", "Two separate screens", "BMW iDrive 7 dash with a digital screen behind the wheel and a separate centre screen")}
+      ${card("idrive-8", "curved", "iDrive 8", "One long curved screen", "BMW iDrive 8 dash with one long curved screen from behind the wheel to the centre")}
+    </div>
+    ${pick ? `<button type="button" class="dash-none" data-dash="no">Neither, mine has dials with needles</button>` : ""}
+    <p>Cars with needles on the dash, and some older ones with two screens, can have iDrive 6. Your build date or VIN settles it.</p>
+    <p class="dash-credit">iDrive 8 photo: <a href="https://commons.wikimedia.org/wiki/File:BMW_G20_LCI_Sensatec_Perforated_Cognac_(2).jpg" target="_blank" rel="noopener">Damian B Oh</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>, cropped.</p>`;
+}
+
+// The "?" in a page's own text (<span data-ask>, with any words to put before it): the pictures open under that paragraph
+function askInText() {
+  document.querySelectorAll("[data-ask]").forEach((el, i) => {
+    el.innerHTML = esc(el.dataset.ask) + ASK("Which iDrive do I have?");
+    const btn = el.lastElementChild, panel = document.createElement("div");
+    panel.className = "dash-help";
+    panel.id = `dashHelp${i}`;
+    panel.hidden = true;
+    panel.innerHTML = dashPictures(false);
+    btn.setAttribute("aria-controls", panel.id);
+    el.closest("p").after(panel);
+    btn.addEventListener("click", () => {
+      panel.hidden = !panel.hidden;
+      btn.setAttribute("aria-expanded", String(!panel.hidden));
+    });
+  });
 }
 
 // ---- eligibility checker (service pages) ----
@@ -449,6 +826,19 @@ function buildChecker() {
   const svc = SERVICES[pageService];
   if (!root || !svc) return;
   const has = (c) => svc.checks.includes(c);
+  const question = ([key, r]) => {
+    const label = `
+      <label>${r.curved ? `<span class="ask-q">${esc(r.question)}</span>` : esc(r.question)}
+        <select data-req="${key}">
+          <option value="">Select…</option>
+          ${["yes", "curved", "no"].filter((v) => r[v]).map((v) => `<option value="${v}">${esc(r[v])}</option>`).join("")}
+          <option value="unsure">I'm not sure</option>
+        </select>
+        <small class="hint">${esc(r.hint)}</small>
+      </label>`;
+    return r.curved ? `<div class="ask">${label}${ASK("Show pictures of each dash")}</div>
+      <div class="dash-help span2" id="dashHelp" role="group" aria-label="Which dash looks like yours?" hidden><p class="dash-q">Which one looks like yours?</p>${dashPictures(true)}</div>` : label;
+  };
 
   root.innerHTML = `
     <div class="grid">
@@ -487,22 +877,15 @@ function buildChecker() {
           <option value="unsure">I'm not sure</option>
         </select>
       </label>` : ""}
-      ${Object.entries(REQUIREMENTS).filter(([key]) => has(key)).map(([key, r]) => `
-      <label>${esc(r.question)}
-        <select data-req="${key}">
-          <option value="">Select…</option>
-          <option value="yes">${esc(r.yes)}</option>
-          <option value="no">${esc(r.no)}</option>
-          <option value="unsure">I'm not sure</option>
-        </select>
-        <small class="hint">${esc(r.hint)}</small>
-      </label>`).join("")}
+      ${Object.entries(REQUIREMENTS).filter(([key]) => has(key)).map(question).join("")}
     </div>
     <div id="result" class="result" hidden></div>`;
 
   const make = $("make"), model = $("model"), chassis = $("chassis"), result = $("result");
   const bm = $("buildMonth"), by = $("buildYear"), engine = $("engine"), trans = $("trans");
   const reqs = [...root.querySelectorAll("[data-req]")];
+  const dash = root.querySelector('[data-req="cluster"]'), ask = root.querySelector(".ask"), help = $("dashHelp");
+  const asked = (s) => s !== dash || !ask.hidden; // remote start hides the dash question unless it's needed
 
   fill(make, [...Object.keys(svc.vehicles).map((m) => [m, m]), [OTHER, "Other make"], [UNSURE, "I'm not sure"]], "Select make…");
   if (bm) {
@@ -510,7 +893,7 @@ function buildChecker() {
     fill(by, [...yearOptions(), [UNSURE, "Not sure"]], "Year…");
   }
 
-  make.addEventListener("change", () => {
+  function fillModels() {
     const models = svc.vehicles[make.value];
     if (models) {
       fill(model, [...Object.keys(models).map((m) => [m, m]), [OTHER, "Other / not listed"], [UNSURE, "I'm not sure"]], "Select model…");
@@ -519,10 +902,8 @@ function buildChecker() {
       fill(model, [], make.value ? "N/A" : "Select make first…");
       model.disabled = true;
     }
-    model.dispatchEvent(new Event("change"));
-  });
-
-  model.addEventListener("change", () => {
+  }
+  function fillChassis() {
     const list = svc.vehicles[make.value]?.[model.value];
     if (list) {
       fill(chassis, [...list.map((c, i) => [String(i), c.label]), [UNSURE, "I'm not sure"]], "Select body / chassis…");
@@ -532,52 +913,77 @@ function buildChecker() {
       fill(chassis, [], model.value ? "N/A" : "Select model first…");
       chassis.disabled = true;
     }
-    evaluate();
-  });
-
-  [chassis, bm, by, engine, trans, ...reqs].forEach((el) => el && el.addEventListener("change", evaluate));
-
-  // Some models switched from iDrive 6 to iDrive 7 part-way through production (vehicles.js `idrive7`).
-  // Returns null (no rule), "before" (iDrive 6), "between" (changeover period), "after" (iDrive 7) or "unknown".
-  function iDrive7State(c) {
-    const rule = c.idrive7;
-    if (!rule) return null;
-    const cluster = reqs.find((s) => s.dataset.req === "cluster")?.value;
-    if (rule.digitalOk && cluster === "yes") return "after"; // full digital cluster cars always had iDrive 7
-    const y = by?.value, m = bm?.value;
-    if (!y || y === UNSURE) return "unknown";
-    const cmp = (ref) => (+y !== ref.year ? Math.sign(+y - ref.year) : m && m !== UNSURE ? Math.sign(+m - ref.month) : null);
-    const from = cmp(rule.from), sure = cmp(rule.sure);
-    if (from === -1) return rule.digitalOk && cluster !== "no" ? "unknown" : "before";
-    if (sure !== null && sure >= 0) return "after";
-    return from === null || sure === null ? "unknown" : "between";
   }
+  make.addEventListener("change", () => { fillModels(); fillChassis(); evaluate(); });
+  model.addEventListener("change", () => { fillChassis(); evaluate(); });
 
-  // The chassis the selection could be: one, or every supported version of the model when "I'm not sure"
-  function pickedCars() {
-    const list = svc.vehicles[make.value]?.[model.value];
-    if (!list || chassis.value === "") return [];
-    return (chassis.value === UNSURE ? list : [list[+chassis.value]]).filter((c) => c && c.status !== "excluded");
+  [chassis, bm, by, engine, trans, ...reqs].forEach((el) => el && el.addEventListener("change", () => evaluate()));
+
+  // The dash pictures: the "?" opens and closes them, "I'm not sure" opens them, and an answer closes them
+  function showHelp(open) {
+    help.hidden = !open;
+    ask.querySelector(".ask-btn").setAttribute("aria-expanded", String(open));
+    help.querySelectorAll("[data-dash]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.dash === dash.value)));
   }
-
-  // Coding Menu: which features this car can have, given its model and its equipment answers
-  function featureFit() {
-    const ans = Object.fromEntries(reqs.map((s) => [s.dataset.req, s.value]));
-    const cars = pickedCars();
-    return FEATURES.map((f) => {
-      // a model limit only rules the feature out when it applies to every version this could be
-      const limits = cars.map((c) => carLimit(f, c.code));
-      const hit = limits.find(Boolean);
-      if (hit && limits.every((l) => l && l.state === "no")) return { f, state: "no", why: hit.why };
-      const missing = f.needs.filter((k) => ans[k] === "no");
-      const unknown = f.needs.filter((k) => ans[k] !== "yes" && ans[k] !== "no");
-      const label = (keys) => keys.map((k) => REQUIREMENTS[k].label).join(" + ");
-      if (missing.length) return { f, state: "no", why: `Needs ${label(missing)}` };
-      if (hit) return { f, state: "maybe", why: limits.every(Boolean) ? (limits.find((l) => l.state === "maybe") || hit).why : "Depends which version you have" };
-      if (unknown.length) return { f, state: "maybe", why: `Only with ${label(unknown)}` };
-      return { f, state: "yes", why: "" };
+  if (ask) {
+    ask.querySelector(".ask-btn").setAttribute("aria-controls", help.id);
+    ask.querySelector(".ask-btn").addEventListener("click", () => showHelp(help.hidden));
+    // load the pictures as soon as they get to this question, so they're there when it opens
+    ask.addEventListener("focusin", () => help.querySelectorAll("img").forEach((i) => { i.loading = "eager"; }), { once: true });
+    dash.addEventListener("change", () => showHelp(dash.value === "unsure"));
+    help.addEventListener("click", (e) => {
+      const pick = e.target.closest("[data-dash]");
+      if (!pick) return;
+      dash.value = pick.dataset.dash;
+      dash.dispatchEvent(new Event("change"));
+      dash.focus({ preventScroll: true });
+      ask.scrollIntoView({ block: "nearest" });
     });
   }
+
+  // What's been answered on this checker
+  const answers = () => ({
+    month: bm?.value || "", year: by?.value || "", engine: engine?.value || "", trans: trans?.value || "",
+    ...Object.fromEntries(reqs.map((s) => [s.dataset.req, asked(s) ? s.value : ""])),
+  });
+
+  // The chassis the selection could be: one, or every version of the model when "I'm not sure"
+  function candidates() {
+    const list = svc.vehicles[make.value]?.[model.value];
+    if (!list || chassis.value === "") return [];
+    return chassis.value === UNSURE ? list : [list[+chassis.value]];
+  }
+
+  // Remote start only asks about the dash when it decides the answer, so nobody else gets the extra question:
+  // the iDrive depends on it, or they don't know the build date (the curved screen is always too new)
+  function showDash() {
+    if (svc.menu || !dash) return;
+    const ans = { ...answers(), cluster: "" };
+    const cars = make.value === "BMW" && !isLocked(ans) ? builtThen(candidates(), ans).filter((c) => c.status !== "excluded") : [];
+    ask.hidden = !cars.some((c) => dash.value === "curved" || ans.year === UNSURE || (ans.year && iDriveOf(c, ans) === "dash"));
+    if (ask.hidden) showHelp(false);
+  }
+
+  // What else this car can have when the answer here is no
+  function otherOptions() {
+    const ans = answers(), year = +ans.year;
+    let cars = builtThen(candidates(), ans);
+    // the version they picked doesn't fit the build date: go by the facelift or pre-facelift one that does
+    const all = MENU_VEHICLES[make.value]?.[model.value] || svc.vehicles[make.value]?.[model.value] || [];
+    if (!cars.length && year && model.value !== "M models" && all.some(isFacelift)) cars = builtThen(all, ans);
+    if (!cars.length) return "";
+    const lines = [];
+    const menuOk = (c) => Object.values(MENU_VEHICLES[make.value] || {}).flat()
+      .some((m) => sameCar(m.code, c.code) && !carReasons([m], model.value, ans).no.length);
+    if (!svc.menu && year && cars.every(menuOk))
+      lines.push(`It can still have features from the <a href="coding-menu.html#check">Coding Menu</a>.`);
+    const locked = isLocked(ans) || ans.cluster === "curved" || cars.every((c) => /^(G80|G82|G83|G26)/.test(c.code));
+    if (make.value === "BMW" && locked && !cars.some((c) => c.noApps))
+      lines.push(`Some cars BMW has locked can still have our <a href="idrive-apps.html">iDrive Apps</a>.`);
+    return lines.map((l) => `<p>${l}</p>`).join("");
+  }
+
+  let live = []; // the versions this car could be, from the last check
 
   // Remember the car and result so the quote page can include them
   function remember() {
@@ -589,73 +995,58 @@ function buildChecker() {
       "Model": text(model),
       "Chassis": c ? `${c.label}${c.trims ? " (" + c.trims + ")" : ""}` : text(chassis),
     };
-    if (bm) fields["Build date"] = `${text(bm)} ${text(by)}`;
+    if (bm) fields["Build date"] = [text(bm), text(by)].filter((v) => v !== "-" && v !== "Not sure").join(" ") || "-";
     if (engine) fields["Engine"] = text(engine);
     if (trans) fields["Transmission"] = text(trans);
-    for (const s of reqs) fields[REQUIREMENTS[s.dataset.req].label.replace(/^./, (c) => c.toUpperCase())] = text(s);
-    if (svc.menu && !result.hidden && !result.classList.contains("no"))
-      fields["Menu features it can have"] = featureFit().filter((x) => x.state === "yes").map((x) => x.f.name).join(", ") || "-";
+    for (const s of reqs.filter(asked)) fields[REQUIREMENTS[s.dataset.req].label.replace(/^./, (c) => c.toUpperCase())] = text(s);
+    if (svc.menu && live.length && !result.hidden && !result.classList.contains("no"))
+      fields["Menu features it can have"] = featureFit(live, answers()).filter((x) => x.state === "yes").map((x) => x.f.name).join(", ") || "-";
     fields[`Checker result (${svc.name})`] = result.hidden ? "Not checked" : result.dataset.verdict;
     const car = [make, model].map(text).filter((v) => v !== "-" && !/not sure|other/i.test(v)).join(" ");
     const built = bm && by.value && by.value !== UNSURE
       ? `, built ${bm.value && bm.value !== UNSURE ? text(bm) + " " : ""}${by.value}` : "";
+    // answers from the other checker stay with it while it's still the same car
+    const prev = load("rc-checker"), same = prev && prev.code && c && sameCar(prev.code, c.code);
+    const kept = same ? { ...prev.fields } : {};
+    const newDate = bm && kept["Build date"] && kept["Build date"] !== fields["Build date"];
+    if (newDate || svc.menu) delete kept["Menu features it can have"];
+    if (newDate) for (const k in kept) if (k.startsWith("Checker result")) delete kept[k]; // it was for another build date
     store("rc-checker", {
-      service: svc.name,
-      car: car ? `${car}${c ? " " + c.code : ""}${built}` : "",
+      service: svc.name, code: c ? c.code : "",
+      car: !car ? "" : model.value === "M models" ? `${text(make)} ${c ? c.label : "M model"}${built}` : `${car}${c ? " " + c.code : ""}${built}`,
       verdict: result.hidden ? "" : result.dataset.verdict,
-      cls: result.hidden ? "" : result.className.replace("result ", ""),
-      fields,
+      fields: { ...kept, ...fields },
     });
+    // so the other checkers, and the build date on the quote page, start filled in
+    // (no code when they picked "I'm not sure", so an earlier car and its date don't come back)
+    const { month, year, engine: fuel, trans: gearbox } = answers();
+    saveCar(c ? c.code : "", { ...(bm && { month, year }), ...(engine && { engine: fuel }), ...(trans && { trans: gearbox }),
+      ...Object.fromEntries(reqs.filter(asked).map((s) => [s.dataset.req, s.value])) });
   }
 
   // Each check pushes a reason: "no" beats "check" beats "yes".
-  function evaluate() {
+  // byHand is false when the answers were filled in from an earlier check, which shouldn't replace what was remembered.
+  function evaluate(byHand = true) {
+    showDash();
     if (!make.value) { result.hidden = true; return; }
     const no = [], check = [], info = [];
+    let mismatch = null, needMonth = false, needDash = false, some = false; // see carReasons
+    live = [];
 
     if (make.value === OTHER || make.value === UNSURE) {
-      check.push(`We code ${svc.makes} models for this service. If you're not sure what you have, send an enquiry and we'll tell you.`);
+      check.push(`We code ${svc.makes} models for this service. If you're not sure what you have, send us your VIN.`);
     } else if (!model.value) {
       result.hidden = true; return;
     } else if (model.value === OTHER || model.value === UNSURE) {
-      check.push("That model isn't on our list, or you're not sure which it is. Send an enquiry (your VIN helps) and we'll check it for you.");
+      check.push("Send us your VIN and we'll check your model.");
     } else if (!chassis.value) {
       result.hidden = true; return;
     } else {
-      const list = svc.vehicles[make.value][model.value];
-      const candidates = chassis.value === UNSURE ? list : [list[+chassis.value]];
-      const live = candidates.filter((c) => c.status !== "excluded");
-
-      if (live.length === 0) {
-        no.push(candidates[0].note || "This model isn't supported.");
-      } else {
-        if (chassis.value === UNSURE && live.length < candidates.length)
-          check.push(`Some ${model.value} versions are supported and some aren't. Your VIN tells us exactly which one you have.`);
-        for (const c of live) {
-          const i7 = iDrive7State(c);
-          if (i7 === "before") (live.length === 1 ? no : check).push(c.idrive7.msg);
-          else if (i7 === "between") check.push(c.idrive7.msg);
-          else if (i7 === "unknown") (c.idrive7.digitalOk ? info : check).push(c.idrive7.msg);
-          if (i7 === "before" && live.length === 1) continue;
-          if (c.status === "conditional") check.push(c.note);
-          else if (c.note) info.push(c.note);
-        }
-
-        const cutoff = live.find((c) => c.cutoff)?.cutoff;
-        if (cutoff && bm) {
-          const y = by.value, m = bm.value;
-          if (!y || y === UNSURE) {
-            check.push("We need the build date. Anything from February 2021 or earlier qualifies. It's on the sticker in the driver's door jamb.");
-          } else if (+y > cutoff.year || (+y === cutoff.year && m && m !== UNSURE && +m >= cutoff.month)) {
-            no.push("Your car was built in March 2021 or later. BMW locked the coding on cars from that date, so it can't be added.");
-          } else if (+y === cutoff.year && (!m || m === UNSURE)) {
-            check.push("Your car was built in 2021. January and February 2021 builds qualify, but March onwards don't. Please check the build month.");
-          }
-        }
-
-        if (engine && live.some((c) => c.mhevRisk) && engine.value === "petrol")
-          info.push("Some M340i, M440i, M550i, 40i and M50i cars have a hidden 48V mild-hybrid system even though the badge doesn't say hybrid. We'll confirm this on your car.");
-      }
+      const found = carReasons(candidates(), model.value, answers(), svc.vehicles[make.value][model.value]);
+      ({ live, mismatch = null, needMonth = false, needDash = false, some = false } = found);
+      no.push(...found.no); check.push(...found.check); info.push(...found.info);
+      if (engine && found.live.some((c) => c.mhevRisk) && engine.value === "petrol")
+        info.push("Some M340i, M440i, M550i, 40i and M50i cars have a hidden 48V mild-hybrid system even though the badge doesn't say hybrid. We'll confirm this on your car.");
     }
 
     if (engine) {
@@ -673,31 +1064,67 @@ function buildChecker() {
       else if (trans.value !== "auto") check.push("We need to confirm your car has an automatic transmission.");
     }
     let cls, title;
-    if (no.length) { cls = "no"; title = "Sorry, this car isn't eligible"; }
-    else if (check.length) { cls = "check"; title = "Possibly eligible. We'll need to confirm a few details"; }
-    else { cls = "yes"; title = "Good news: your car looks eligible"; }
+    const cars = candidates();
+    if (no.length) { cls = "no"; title = pageService === "remote-start" ? "No, this car can't have remote start" : "No, this car isn't eligible"; }
+    else if (mismatch) { cls = "check"; title = mismatch.title || "Car and build date don't match"; }
+    else if (check.length) {
+      cls = "check";
+      const onCar = cars.length > 0 && cars.every((c) => c.onCar);
+      const last = check.filter((t) => !(onCar && cars.some((c) => c.note === t))).length === 1; // one thing left to settle
+      if (last && needMonth && !bm.value) title = "Add your build month above";
+      else if (last && needDash && !dash.value) title = "Choose your dash above";
+      else if (onCar) title = "We can only tell once we're connected to your car";
+      else if (some && check.length === 1) title = "This car can have some of the features";
+      else title = "We need your VIN to confirm this car";
+    }
+    else { cls = "yes"; title = "Yes, this car is eligible"; }
 
     // Coding Menu: list each feature as available, not available, or depends on equipment
-    const fit = svc.menu && cls !== "no" ? featureFit() : [];
+    const fit = svc.menu && live.length && cls !== "no" ? featureFit(live, answers()) : [];
     const fitList = fit.length ? `
       <p class="fit-head">Features for your car</p>
       <ul class="fit">${fit.map(({ f, state, why }) =>
         `<li class="fit-${state}"><span>${esc(f.name)}</span>${why ? `<small>${esc(why)}</small>` : ""}</li>`).join("")}
       </ul>` : "";
 
-    const reasons = cls === "no" ? no : cls === "check" ? check : [];
+    if (no.length) mismatch = null; // a diesel or a manual is a no whatever the date is
+    const reasons = cls === "no" ? [...new Set(no)] : cls === "check" && !mismatch ? check : [];
     result.className = "result " + cls;
     result.innerHTML =
       `<h3>${title}</h3>` +
+      (mismatch ? mismatch.lines.map((l) => `<p>${l}</p>`).join("") : "") +
       (reasons.length ? `<ul>${reasons.map((r) => `<li>${r}</li>`).join("")}</ul>` : "") +
-      (info.length && cls !== "no" ? `<ul class="info">${info.map((r) => `<li>${r}</li>`).join("")}</ul>` : "") +
+      (info.length && cls !== "no" && !mismatch ? `<ul class="info">${info.map((r) => `<li>${r}</li>`).join("")}</ul>` : "") +
       fitList +
       (cls === "no"
-        ? `<p>Think we've got it wrong? You can still <a href="${quoteHref()}" data-quote>send an enquiry</a> and we'll double-check.</p>`
+        ? `${otherOptions()}<p>Think that's wrong? <a href="${quoteHref()}" data-quote>Send us your VIN</a> and we'll check.</p>`
+        : mismatch
+        ? `${mismatch.ok ? "" : otherOptions()}<p>Not sure? <a href="${quoteHref()}" data-quote>Send us your VIN</a> and we'll check.</p>`
         : `<p><a class="btn btn-primary" href="${quoteHref()}" data-quote>Get a quote</a></p>`);
     result.hidden = false;
     result.dataset.verdict = title;
-    remember();
+    if (byHand) remember();
+  }
+  showDash();
+
+  // Start with the car they've already told us about on another checker
+  const saved = load("rc-car");
+  if (saved) {
+    const set = (el, v) => { if (el && v && [...el.options].some((o) => o.value === v)) el.value = v; };
+    const same = Object.entries(svc.vehicles).flatMap(([mk, models]) => Object.entries(models).flatMap(([md, list]) =>
+      list.map((c, i) => [mk, md, i, c.code]).filter((x) => sameCar(x[3], saved.code))));
+    if (same.length === 1) { // more than one: could be either, so let them pick
+      const [mk, md, i] = same[0];
+      make.value = mk;
+      fillModels();
+      model.value = md;
+      fillChassis();
+      chassis.value = String(i);
+    }
+    if (!make.value) return; // this service doesn't cover that car
+    set(bm, saved.ans.month); set(by, saved.ans.year); set(engine, saved.ans.engine); set(trans, saved.ans.trans);
+    reqs.forEach((s) => set(s, saved.ans[s.dataset.req]));
+    evaluate(false);
   }
 }
 
@@ -707,20 +1134,30 @@ function buildQuotePage() {
   if (!root) return;
   const params = new URLSearchParams(location.search);
 
-  // After a quote is sent, the page reloads as enquire.html?sent=1 and shows the thank-you message
-  if (params.has("sent")) {
-    const sent = load("rc-sent");
-    store("rc-sent", null); // a refresh shouldn't show it again
-    if (sent) {
-      showThanks($("quote"), sent.data, sent.q, sent.car);
-      if (typeof gtag === "function") gtag("event", "generate_lead", { currency: "AUD", value: sent.q.total }); // counts quote requests in Google Analytics
-      return;
+  // After a quote is sent, the page reloads as enquire.html?sent=1 and shows the thank-you message. It stays there if they
+  // reload, and shows on the next visit if that page didn't open (no signal). Counted once in Google Analytics.
+  const sent = load("rc-sent");
+  if (sent && (params.has("sent") || !sent.counted)) {
+    history.replaceState(null, "", "enquire.html?sent=1");
+    showThanks($("quote"), sent.data, sent.q, sent.car);
+    if (!sent.counted) {
+      track("generate_lead", { currency: "AUD", value: sent.q.total });
+      store("rc-sent", { ...sent, counted: true });
     }
-    history.replaceState(null, "", "enquire.html"); // opened directly: show the normal quote page
+    return;
   }
+  if (params.has("sent")) history.replaceState(null, "", "enquire.html"); // opened directly: show the normal quote page
 
-  const pickS = (params.get("pick") || "").split(",");
-  const pickF = (params.get("f") || "").split(",");
+  // Tick what the link asks for, plus anything picked earlier on other pages. The link part then comes off the
+  // address, so reloading doesn't bring back something they've since unticked. Ad and campaign tags stay for Analytics.
+  const before = getPicks();
+  const pickS = [...(params.get("pick") || "").split(","), ...before.services];
+  const pickF = [...(params.get("f") || "").split(","), ...before.features];
+  const pickOther = params.has("other") || before.other;
+  if (location.search && !PRERENDER) {
+    const tags = String(new URLSearchParams([...params].filter(([k]) => /^(utm_|gclid|gbraid|wbraid|fbclid|ttclid)/.test(k))));
+    history.replaceState(null, "", location.pathname + (tags && "?" + tags) + location.hash);
+  }
 
   const services = Object.entries(SERVICES).filter(([, s]) => !s.menu);
   root.innerHTML = `
@@ -732,16 +1169,16 @@ function buildQuotePage() {
         desc: s.short, link: s.page, img: s.img, icon: s.icon,
       })).join("")}
     </div>
-    <h3 class="item-group">Coding Menu <small>${dealsText()}</small></h3>
+    <h3 class="item-group">Coding Menu <small>Features priced ${dealRange()}: ${dealsText()}</small></h3>
     <div class="items">
       ${FEATURES.map((f) => itemRow({
         kind: "feature", id: f.id, name: f.name, price: money(f.price), checked: pickF.includes(f.id), sub: featureSub(f),
-        desc: f.desc, note: f.note, img: f.img, icon: f.icon, closeUp: f.closeUp,
+        desc: f.desc, note: f.note, more: f.more, img: f.img, icon: f.icon, closeUp: f.closeUp,
       })).join("")}
     </div>
     <h3 class="item-group">Something else</h3>
     <div class="items">
-      ${itemRow({ kind: "other", id: "other", name: "Other coding", price: "Quote", sub: "Tell us what you're after in the message", checked: params.has("other"), icon: "chat" })}
+      ${itemRow({ kind: "other", id: "other", name: "Other coding", price: "Quote", sub: "Something not listed, or a question. Type it in the message below", checked: pickOther, icon: "chat" })}
     </div>`;
   wireRows(root);
 
@@ -750,24 +1187,65 @@ function buildQuotePage() {
   fill($("qYear"), yearOptions(), "Year…");
   const chk = load("rc-checker");
   const form = $("quote");
-  form.vin.addEventListener("input", () => {
-    const pos = form.vin.selectionStart;
-    form.vin.value = form.vin.value.toUpperCase();
-    form.vin.setSelectionRange(pos, pos);
-  });
-  if (chk && chk.car) {
-    form.car.value = chk.car;
-    const note = $("checkerNote");
-    note.hidden = false;
-    note.className = `result ${chk.cls || "check"}`;
-    note.innerHTML = `<p><b>From the ${esc(chk.service)} checker:</b> ${esc(chk.car)}${chk.verdict ? `<br>${esc(chk.verdict)}` : ""}</p>`;
+  const chkCar = (chk && chk.car) || "";
+  if (chkCar) {
+    form.car.value = chkCar;
+    const ans = load("rc-car")?.ans || {};
+    if (+ans.month) $("qMonth").value = ans.month;
+    if (+ans.year) $("qYear").value = ans.year;
   }
+
+  // What they've typed is kept until the tab closes, so looking at another page doesn't lose it
+  const KEEP = ["car", "vin", "name", "email", "phone", "location", "service", "message", "qMonth", "qYear"];
+  const chkDate = [$("qMonth").value, $("qYear").value].join();
+  const draft = load("rc-draft") || {};
+  for (const k of KEEP) if (draft[k]) form[k].value = draft[k];
+  form.addEventListener("input", (e) => {
+    // the checker puts the build date in the car box too, so it follows the date picked here
+    if (e.target === form.qMonth || e.target === form.qYear) {
+      const date = [text(form.qMonth), text(form.qYear)].filter((v) => v !== "-").join(" ");
+      form.car.value = form.car.value.replace(/, built (?:[A-Z][a-z]{2} )?\d{4}$/, date && `, built ${date}`);
+    }
+    const d = Object.fromEntries(KEEP.map((k) => [k, form[k].value]));
+    // filled in by the checker, not typed
+    if (d.car === chkCar) d.car = "";
+    if ([d.qMonth, d.qYear].join() === chkDate) d.qMonth = d.qYear = "";
+    store("rc-draft", d);
+    form.car.setCustomValidity(""); // checked again when they press send
+    form.message.setCustomValidity("");
+  });
+
+  // VIN: tidy it as it's typed or pasted, and say what's wrong before they press send
+  const vinHint = $("vinHint") || document.createElement("small"), vinText = vinHint.textContent;
+  const checkVin = () => {
+    const v = form.vin.value;
+    const msg = !v ? "" : /[IOQ]/.test(v) ? "A VIN never has the letters I, O or Q. Check for a 1 or a 0." : v.length < 17 ? `${v.length} of 17 characters` : "";
+    form.vin.setCustomValidity(msg && (v.length < 17 && !/[IOQ]/.test(v) ? `A VIN has 17 characters, this has ${v.length}. Fix it or leave it blank.` : msg));
+    vinHint.textContent = msg || vinText;
+  };
+  form.vin.addEventListener("input", () => {
+    const tidy = (s) => s.toUpperCase().replace(/[^A-Z0-9]/g, "");
+    const pos = tidy(form.vin.value.slice(0, form.vin.selectionStart)).length;
+    form.vin.value = tidy(form.vin.value).slice(0, 17);
+    form.vin.setSelectionRange(pos, pos);
+    checkVin();
+  });
+  checkVin();
 
   const selection = () => ({
     services: picked(root, "service"),
     features: picked(root, "feature"),
     other: picked(root, "other").length > 0,
+    where: { M: "mobile", D: "drop" }[form.service.value[0]] || "",
   });
+
+  // Most X3s and X4s reject remote start, so say it before they book a visit they'd pay $50 for
+  const showDropOffTip = () => {
+    const tip = $("dropOffTip"); // not on a copy of the page their browser kept from before it was added
+    if (!tip) return;
+    const sel = selection(), car = `${form.car.value} ${form.vin.value ? "" : form.message.value}`;
+    tip.hidden = !(sel.where !== "drop" && sel.services.includes("remote-start") && /\bx\s?[34]\b/i.test(car));
+  };
 
   const update = () => {
     const sel = selection();
@@ -779,16 +1257,28 @@ function buildQuotePage() {
         ? `<s>${money(x.price)}</s> ${money(x.addOn.price)}`
         : money(x.price);
     }
+    savePicks(sel);
     $("quote-summary").innerHTML = summaryHtml(q);
+    showDropOffTip();
     $("quoteBar").hidden = !q.count;
-    $("quoteBarText").innerHTML = `${q.count} item${q.count === 1 ? "" : "s"} · Total <b class="total-num">${money(q.total)}</b>${q.other ? "+" : ""}` +
+    $("quoteBarText").innerHTML = `${q.count} item${q.count === 1 ? "" : "s"} · ` + (q.noPrice ? "<b>To be quoted</b>" : `Total <b class="total-num">${money(q.total)}</b>${q.other ? "+" : ""}`) +
       (q.saved ? ` <span class="save-pill">Save ${money(q.saved)}</span>` : "");
     $("pickErr").hidden = true;
   };
   root.addEventListener("change", update);
+  form.service.addEventListener("change", update);
+  form.car.addEventListener("input", showDropOffTip);
   update();
+  // Coming back with the Back button: show what they ticked on the page they came from
+  addEventListener("pageshow", () => {
+    if (!load("rc-picks")) return;
+    const p = getPicks();
+    root.querySelectorAll("input[data-kind]").forEach((i) => { i.checked = i.dataset.kind === "other" ? p.other : p[i.dataset.kind + "s"].includes(i.value); });
+    update();
+  });
 
   form.addEventListener("submit", (e) => submitQuote(e, form, selection));
+  if (params.has("other")) $("qMonth").closest(".qstep").scrollIntoView({ behavior: "instant" }); // "Ask us": skip the price list
 }
 
 function summaryHtml(q) {
@@ -798,31 +1288,40 @@ function summaryHtml(q) {
       <tbody>
         ${q.lines.map((l) => `<tr><td>${esc(l.name)}</td><td>${l.price == null ? "Quote" : money(l.price)}</td></tr>`).join("")}
         ${q.discounts.map((d) => `<tr class="sum-disc"><td>${esc(d.name)}</td><td>−${money(d.amount)}</td></tr>`).join("")}
+        ${q.topUp ? `<tr><td>Mobile visit minimum (${money(MOBILE_MIN)})</td><td>+${money(q.topUp)}</td></tr>` : ""}
       </tbody>
       <tfoot>
-        <tr class="sum-total"><td>Total${q.other ? " <small>+ other coding to quote</small>" : ""}</td><td>${money(q.total)} <small>AUD</small></td></tr>
+        <tr class="sum-total"><td>Total${q.other && !q.noPrice ? " <small>+ other coding to quote</small>" : ""}</td><td>${q.noPrice ? "To be quoted" : `${money(q.total)} <small>AUD</small>`}</td></tr>
       </tfoot>
     </table>
-    <p class="hint">Estimated price. We confirm your final price from your VIN before booking. No fix, no fee: you only pay once it's working.</p>`;
+    <p class="hint">${q.noPrice ? "We'll reply with a price." : "Estimated price. We confirm your final price from your VIN before booking."} ${minNote(q)} ${payNote(q)}</p>`;
 }
 
 function quoteText(q) {
   const lines = q.lines.map((l) => `- ${l.name}: ${l.price == null ? "to quote" : money(l.price)}`);
   const disc = q.discounts.map((d) => `- ${d.name}: -${money(d.amount)}`);
-  return [...lines, ...disc, `Estimated total: ${money(q.total)} AUD${q.other ? " + other coding to quote" : ""}`].join("\n");
+  const min = q.topUp ? [`- Mobile visit minimum (${money(MOBILE_MIN)}): +${money(q.topUp)}`] : [];
+  return [...lines, ...disc, ...min, `Estimated total: ${totalText(q)}`].join("\n");
 }
 
 async function submitQuote(e, form, selection) {
   e.preventDefault();
   const statusEl = $("formStatus"), btn = $("submitBtn");
   statusEl.className = "status";
-  const sel = selection();
+  let sel = selection();
+  const vin = form.vin.value, message = form.message.value.trim();
+  if (!sel.services.length && !sel.features.length && !sel.other && (vin || message)) { // just a VIN or a question is fine
+    $("quote-items").querySelector('input[data-kind="other"]').click();
+    sel = selection();
+  }
   const q = buildQuote(sel);
   if (!q.count) {
     $("pickErr").hidden = false;
-    $("quote-items").scrollIntoView({ behavior: "smooth", block: "start" });
+    $("pickErr").scrollIntoView({ behavior: "smooth", block: "start" });
     return;
   }
+  form.car.setCustomValidity(!q.noPrice && !form.car.value.trim() && !vin ? "Tell us your car, or enter your VIN below." : "");
+  form.message.setCustomValidity(q.noPrice && !message && !vin ? "Tell us what you'd like coded, or type your question here." : "");
   if (!form.checkValidity()) {
     form.reportValidity();
     return;
@@ -830,8 +1329,17 @@ async function submitQuote(e, form, selection) {
   const data = Object.fromEntries(new FormData(form));
   if (data._honey) return; // bot
 
-  const chk = load("rc-checker");
   const car = data.car.trim();
+  // The checker's answers, unless they've since typed a different car: then only its result, with the car it was for
+  const chk = load("rc-checker"), sameAsChecked = !chk?.car || car.startsWith(chk.car.replace(/, built .*$/, ""));
+  const built = [text($("qMonth")), text($("qYear"))].filter((v) => v !== "-").join(" ");
+  const checked = !chk?.fields ? {} : sameAsChecked ? { ...chk.fields } : { [`Checker result (${chk.service})`]: `${chk.car}: ${chk.verdict}` };
+  // They changed the build date after the check: say which date the result was for
+  const checkedDate = sameAsChecked && checked["Build date"];
+  if (checkedDate && checkedDate !== "-" && built && built !== checkedDate) {
+    delete checked["Menu features it can have"];
+    for (const k in checked) if (k.startsWith("Checker result")) checked[k] += ` (checked as ${checkedDate})`;
+  }
   const shortList = [
     ...sel.services.map((s) => SERVICES[s].name),
     ...(sel.features.length ? [`${sel.features.length} menu feature${sel.features.length > 1 ? "s" : ""}`] : []),
@@ -839,7 +1347,7 @@ async function submitQuote(e, form, selection) {
   ].join(" + ");
 
   const payload = {
-    _subject: `Redline Coding quote ${money(q.total)}${q.other ? "+" : ""}: ${shortList}${car ? " – " + car : ""} (${data.name})`,
+    _subject: `Redline Coding quote${q.noPrice ? "" : ` ${money(q.total)}${q.other ? "+" : ""}`}: ${shortList}${car ? " – " + car : ""} (${data.name})`,
     _template: "table",
     _replyto: data.email,
     // Confirmation email FormSubmit sends to the customer (needs the field to be named "email")
@@ -851,73 +1359,90 @@ async function submitQuote(e, form, selection) {
     "Mobile or drop-off": data.service || "-",
     "Items": q.lines.map((l) => `${l.name} (${l.price == null ? "quote" : money(l.price)})`).join(", "),
     "Discounts": q.discounts.map((d) => `${d.name} (-${money(d.amount)})`).join(", ") || "-",
-    "Estimated total": `${money(q.total)} AUD${q.other ? " + other coding to quote" : ""}`,
+    "Came from": load("rc-source") || "-", // the Workshop app skips this line as long as it stays right after Discounts
+    "Estimated total": totalText(q) + (q.topUp ? ` (${money(MOBILE_MIN)} mobile minimum, the items come to ${money(q.items)})` : ""),
     "Car": car || "-",
-    "Build date": [text($("qMonth")), text($("qYear"))].filter((v) => v !== "-").join(" ") || "-",
     "VIN": (data.vin || "-").toUpperCase(),
-    ...(chk && chk.fields ? chk.fields : {}),
+    ...checked,
+    "Build date": built || checked["Build date"] || "-", // what they typed here beats the checker
     "Message": data.message || "-",
     // proof of agreement: which terms they ticked, and when
     "Agreed to terms": `Yes, ticked on the quote form (booking terms, ${TERMS_VERSION} version)`,
     "Agreed at": `${new Date().toLocaleString("en-AU", { timeZone: "Australia/Perth", dateStyle: "medium", timeStyle: "medium" })} Perth time`,
   };
 
-  if (!(await confirmQuote(q, data, car))) return; // customer chose to go back and edit
+  track("quote_review");
+  if (!(await confirmQuote(q, data, car, built))) return; // customer chose to go back and edit
 
+  const label = btn.textContent;
   btn.disabled = true;
   btn.textContent = "Sending…";
+  btn.scrollIntoView({ behavior: "smooth", block: "center" }); // they may have pressed Enter further up
   try {
     const res = await fetch(`https://formsubmit.co/ajax/${ENQUIRY_EMAIL}`, {
       method: "POST",
       headers: { "Content-Type": "application/json", Accept: "application/json" },
       body: JSON.stringify(payload),
+      signal: AbortSignal.timeout?.(30000), // don't leave them on "Sending…" for ever on a bad connection
     });
-    const json = await res.json().catch(() => ({}));
-    if (!res.ok || json.success === "false" || json.success === false) throw new Error(json.message || res.statusText);
+    // FormSubmit answers {"success": "true"}. Anything else means we can't be sure it arrived.
+    const json = (await res.json().catch(() => null)) || {};
+    if (!res.ok || !json.success || String(json.success) === "false") throw new Error(json.message || `status ${res.status}`);
+    store("rc-picks", null); // done with these
+    store("rc-draft", null);
     store("rc-sent", { data: { name: data.name, email: data.email, vin: data.vin || "" }, q, car });
     if (load("rc-sent")) {
-      location.replace("enquire.html?sent=1"); // reload as the "sent" page, a real page Google Ads can count as a booking
+      location.replace("enquire.html?sent=1"); // the button stays off so it can't be sent twice. Reload as the "sent" page, a real page Google Ads can count as a booking
     } else { // storage blocked: thank them right here instead
-      if (typeof gtag === "function") gtag("event", "generate_lead", { currency: "AUD", value: q.total });
+      track("generate_lead", { currency: "AUD", value: q.total });
       showThanks(form, data, q, car);
     }
   } catch (err) {
+    console.error("Quote didn't send:", err);
+    track("quote_failed");
     statusEl.className = "status err";
-    statusEl.textContent = `Sorry, your quote request didn't send (${err.message}). Please try again or email ${CONTACT_EMAIL} directly.`;
-  } finally {
+    // the link opens an email with the whole quote in it
+    const lines = Object.entries(payload).filter(([k]) => !k.startsWith("_")).map(([k, v]) => `${k}: ${k === "Message" ? v.slice(0, 600) : v}`);
+    const mail = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(payload._subject)}&body=${encodeURIComponent(lines.join("\r\n"))}`;
+    statusEl.innerHTML = `That didn't send. Your details are still here, so you can try again. Or email your quote to us: <a href="${esc(mail)}">${CONTACT_EMAIL}</a>`;
     btn.disabled = false;
-    btn.textContent = "Send quote request";
+    btn.textContent = label;
+    statusEl.scrollIntoView({ behavior: "smooth", block: "center" });
   }
 }
 
 // Keep in step with "Last updated" on terms.html, so each quote records which terms were agreed to
-const TERMS_VERSION = "December 2026";
+const TERMS_VERSION = "22 December 2026";
 
-const ELIGIBILITY_NOTE = "We assess your car's eligibility before anything is booked. You won't be charged for any feature your car already has, or for anything that can't be coded on it. You only pay once it's working.";
+const chargeNote = (q) => (q.appsOnly
+  ? `We check your car and its software version from your VIN, and only book you in if the apps are supported. ${payNote(q)}`
+  : `You won't be charged for any feature your car already has, or for anything that can't be coded on it. ${payNote(q)}`);
 
 // Review step: shows the request and the eligibility note. Resolves true to send, false to go back.
-function confirmQuote(q, data, car) {
+function confirmQuote(q, data, car, built) {
   return new Promise((resolve) => {
     const dlg = document.createElement("dialog");
+    if (!dlg.showModal) { resolve(true); return; } // iPhones before iOS 15.4: send without this step
     dlg.className = "confirm";
     dlg.setAttribute("aria-labelledby", "confirmTitle");
     dlg.innerHTML = `
       <div class="confirm-inner">
-        <h2 id="confirmTitle">Check your request</h2>
-        <p class="muted">Here's what we'll send. Nothing is booked or charged yet.</p>
+        <h2 id="confirmTitle">Check and send</h2>
+        <p class="muted"><b>Not sent yet.</b> If this looks right, press Confirm and send. Nothing is booked or charged.</p>
         ${summaryHtml(q)}
         <dl class="confirm-details">
-          <div><dt>Car</dt><dd>${esc(car || "Not given")}${data.vin ? ` · VIN ${esc(data.vin.toUpperCase())}` : ""}</dd></div>
+          <div><dt>Car</dt><dd>${esc(car || "Not given")}${built && !car.includes(built) ? ` · Built ${esc(built)}` : ""}${data.vin ? ` · VIN ${esc(data.vin.toUpperCase())}` : ""}</dd></div>
           <div><dt>Contact</dt><dd>${esc(data.name)} · ${esc(data.email)}${data.phone ? ` · ${esc(data.phone)}` : ""}</dd></div>
           <div><dt>Where</dt><dd>${esc(data.service)}${data.location ? `, ${esc(data.location)}` : ""}</dd></div>
+          ${data.message.trim() ? `<div><dt>Message</dt><dd>${esc(data.message.trim())}</dd></div>` : ""}
           <div><dt>Terms</dt><dd>Agreed (booking terms, ${TERMS_VERSION})</dd></div>
         </dl>
         <div class="confirm-note">
-          <p class="confirm-note-title">Your eligibility will be assessed first</p>
-          <p>${ELIGIBILITY_NOTE}</p>
+          <p class="confirm-note-title">We check your car first</p>
+          <p>${chargeNote(q)}</p>
         </div>
         <div class="confirm-actions">
-          <button type="button" class="btn btn-secondary" data-act="back">Go back and edit</button>
+          <button type="button" class="btn btn-secondary" data-act="back">Edit</button>
           <button type="button" class="btn btn-primary" data-act="send">Confirm and send</button>
         </div>
       </div>`;
@@ -942,9 +1467,9 @@ ${quoteText(q)}
 
 We'll check your car's eligibility (from your VIN if you gave one) and get back to you within one business day with your final price and available times, either mobile anywhere in Perth or drop-off.
 
-${ELIGIBILITY_NOTE}
+${chargeNote(q)}
 
-Before we code, please make sure:
+Before we start, please make sure:
 - the car has been driven recently, so the battery is charged
 - the battery isn't too old
 - the battery hasn't been drained, and the car hasn't been sitting unused for an extended period
@@ -952,7 +1477,7 @@ We connect a battery charger while we work, but a weak battery can still let the
 
 You agreed to our booking terms (${TERMS_VERSION} version) when you sent this request. You can read them any time: https://redlinecoding.com.au/terms.html
 
-Need to add something? Just send another quote request through the website.
+Need to add something, or heard nothing after one business day? Email ${CONTACT_EMAIL} or message @redlinecodingperth on Instagram.
 
 Redline Coding
 BMW Coding Services, Perth
@@ -968,14 +1493,14 @@ function showThanks(form, data, q, car) {
   box.tabIndex = -1;
   box.innerHTML = `
     <div class="thanks">
-      <div class="thanks-tick" aria-hidden="true"></div>
       <h3>Thanks, ${esc(first)}! Your quote request is in.</h3>
       <p>We've emailed a copy to <b>${esc(data.email)}</b>. If you can't see it, check your spam folder.</p>
       <ol>
         <li>We check ${car ? "your " + esc(car) : "your car"}${data.vin ? " using your VIN" : ""}.</li>
         <li>We reply within one business day with your final price and available times.</li>
       </ol>
-      <p class="thanks-note">${ELIGIBILITY_NOTE}</p>
+      <p class="thanks-note">${chargeNote(q)}</p>
+      <p class="thanks-note">Heard nothing after one business day? Email ${contactLinks()}.</p>
     </div>
     <h3 class="sum-head">Your quote</h3>
     ${summaryHtml(q)}`;
@@ -1027,6 +1552,30 @@ function liteYouTube() {
   });
 }
 
+// App clips load as they get close and only play while they're on screen
+function lazyClips() {
+  const clips = document.querySelectorAll("video[data-poster]");
+  if (!clips.length) return;
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches || navigator.connection?.saveData;
+  const poster = (v) => { if (!v.poster) v.poster = v.dataset.poster; };
+  if (!("IntersectionObserver" in window)) { clips.forEach(poster); return; }
+  const near = new IntersectionObserver((entries) => entries.forEach((e) => {
+    if (e.isIntersecting) { poster(e.target); near.unobserve(e.target); }
+  }), { rootMargin: "600px" });
+  const seen = new IntersectionObserver((entries) => entries.forEach((e) => {
+    if (e.isIntersecting) e.target.play().catch(() => {}); else e.target.pause();
+  }), { threshold: 0.25 });
+  clips.forEach((v) => { near.observe(v); if (!still) seen.observe(v); });
+}
+
+// Fetch the next page while the pointer is still on its link, so it opens straight away (browsers that can't, ignore it)
+function prefetchLinks() {
+  const s = document.createElement("script");
+  s.type = "speculationrules";
+  s.textContent = JSON.stringify({ prefetch: [{ where: { and: [{ href_matches: "/*" }, { not: { href_matches: "/media/*" } }] }, eagerness: "moderate" }] });
+  document.head.append(s);
+}
+
 // Sections below the fold fade up gently as they scroll into view
 function revealOnScroll() {
   if (document.body.dataset.page === "quote") return;
@@ -1057,7 +1606,7 @@ function revealOnScroll() {
     }
   }, { rootMargin: "0px 0px -6% 0px" });
   document.querySelectorAll(".svc-card, .features article, .steps li, .price-card, .bundle, .demo, main .card, .cta-card, .faq, .items, " +
-    ".section > .h2, .spotlight, .about-text, .about-shots, .look-wide, .looks-grid .look, .store-block, .shots-2 > figure, .cars")
+    ".section > .h2, .spotlight, .about-text, .about-shots, .look-wide, .looks-grid .look, .store-block, .shots-2 > figure, .cars, .compare")
     .forEach((el) => {
       if (el.getBoundingClientRect().top < innerHeight) return; // already on screen: leave as is
       el.classList.add("reveal");
@@ -1071,7 +1620,7 @@ function renderCars() {
   if (!$("cars-remote-start")) return;
   const lists = { "remote-start": REMOTE_START_VEHICLES, "coding-menu": MENU_VEHICLES };
   const parts = (code) => code.split("/").map((c) => c.trim());
-  const notesOf = (r) => [r.note, r.idrive7 && r.idrive7.msg].filter(Boolean);
+  const notesOf = (r) => [r.note, r.idrive7 && r.status !== "excluded" && iDriveNote(r.idrive7)].filter(Boolean);
   // items: [{ html, notes }]. A note every item shares is shown once under the list instead of repeating.
   const row = (title, items) => {
     if (!items.length) return "";
@@ -1087,14 +1636,14 @@ function renderCars() {
       for (const [model, rows] of Object.entries(models)) {
         const items = rows.filter((r) => r.status !== "excluded").map((r) => ({
           html: `${esc(r.label)}${r.trims ? ` <span class="car-trims">${esc(r.trims)}</span>` : ""}` +
-            `${r.status === "conditional" ? ` <span class="car-tag">We check your VIN</span>` : ""}` +
+            `${r.status === "conditional" ? ` <span class="car-tag">${r.onCar ? "Checked on the car" : "We check your VIN"}</span>` : ""}` +
             `${r.cutoff === null ? ` <span class="car-tag car-tag-yes">Any build year</span>` : ""}`,
           notes: notesOf(r),
         }));
         html.push(row(`${make} ${model}`, items));
       }
     }
-    $(`cars-${svc}`).innerHTML = html.join("");
+    setHtml($(`cars-${svc}`), html.join(""));
   }
 
   // Cars neither service can do, plus the ones only remote start can't do
@@ -1110,7 +1659,8 @@ function renderCars() {
           parts(r.code).forEach((p) => seen.add(p));
           const other = svc === "remote-start" ? "coding-menu" : "remote-start";
           const onlyThis = allowed(other, r.code);
-          (groups[`${make} ${model}`] ||= []).push({
+          const name = `${make} ${model}`;
+          (groups[name] = groups[name] || []).push({
             html: `${esc(r.label)}${onlyThis ? ` <span class="car-tag">${svc === "remote-start" ? "No remote start, Coding Menu OK" : "No Coding Menu"}</span>` : ""}`,
             notes: r.note ? [r.note] : [],
           });
@@ -1118,7 +1668,7 @@ function renderCars() {
       }
     }
   }
-  $("cars-excluded").innerHTML = Object.entries(groups).map(([title, items]) => row(title, items)).join("");
+  setHtml($("cars-excluded"), Object.entries(groups).map(([title, items]) => row(title, items)).join(""));
 }
 
 // FAQ answers slide open and closed like the menu rows (native <details>, height animated here)
@@ -1159,7 +1709,7 @@ document.addEventListener("mousedown", (e) => {
 const ZOOM = ".app-shot, a.look, [data-zoom], .shots-2 img, .about-shots img, .item-shots img, .demo-photo img";
 
 function zoomGallery() {
-  if (!document.querySelector(ZOOM)) return;
+  if (!window.HTMLDialogElement || !document.querySelector(ZOOM)) return;
   const reduce = matchMedia("(prefers-reduced-motion: reduce)");
   const EASE = "cubic-bezier(.22, 1, .36, 1)";
   const OPEN = { transform: "translate(0px, 0px) scale(1)", clipPath: "inset(0px 0px round 14px)" };
@@ -1224,7 +1774,7 @@ function zoomGallery() {
       m.muted = true;
       m.loop = true;
       m.playsInline = true;
-      m.poster = src.poster;
+      m.poster = src.poster || src.dataset.poster || "";
       m.src = src.currentSrc || src.querySelector("source").src;
       m.setAttribute("aria-label", src.getAttribute("aria-label") || "");
       const t = src.currentTime; // carry on from where the clip on the page is
@@ -1234,7 +1784,7 @@ function zoomGallery() {
       m = new Image();
       m.alt = src.alt;
       m.src = src.currentSrc || src.src; // already on screen, so it shows straight away
-      const big = el.getAttribute("href");
+      const big = bigVersion(el, src);
       if (big && new URL(big, location.href).href !== m.src) { // then the full-size photo once it's ready
         const hi = new Image();
         hi.src = big;
@@ -1244,6 +1794,16 @@ function zoomGallery() {
     m.className = "lightbox-media";
     m.draggable = false;
     return m;
+  }
+
+  // The sharpest copy worth loading for this screen: an AVIF if the page is showing one, or the linked JPEG
+  function bigVersion(el, img) {
+    const name = (img.getAttribute("src") || "").match(/media\/(.+?)(?:-sm)?\.jpg$/)?.[1];
+    const widths = SIZES[name]?.[2] || [];
+    const avif = [...document.images].some((i) => i.currentSrc.endsWith(".avif")); // this browser can show them
+    if (!widths.length || !avif) return el.getAttribute("href");
+    const need = frame(ratioOf(el)).width * devicePixelRatio;
+    return `media/${name}-${widths.find((w) => w >= need) || widths.at(-1)}.avif`;
   }
 
   // Hide the original while it's "lifted out", so the page shows a gap where it was
@@ -1322,6 +1882,7 @@ function zoomGallery() {
     closing = false;
   }
   function shut() {
+    if (lifted) lifted.style.visibility = ""; // before closing, so the keyboard goes back to this photo
     dlg.close();
     tidy();
   }
@@ -1402,8 +1963,19 @@ buildQuotePage();
 renderClosing();
 fillServiceFacts();
 fillDeals();
-liteYouTube();
 updateQuoteLinks();
-revealOnScroll();
-smoothFaq();
-zoomGallery();
+if (!PRERENDER) {
+  askInText();
+  rememberSource();
+  showPickCount();
+  addEventListener("pageshow", showPickCount); // coming back with the Back button
+  liteYouTube();
+  compareStyles();
+  revealOnScroll();
+  smoothFaq();
+  zoomGallery();
+  lazyClips();
+  prefetchLinks();
+  openLinkedRow();
+  addEventListener("hashchange", openLinkedRow);
+}
