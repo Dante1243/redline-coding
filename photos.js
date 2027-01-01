@@ -37,6 +37,7 @@ const PHOTOS = {
   "style-full-m": [2120, 770, [800, 1400, 2120]],
   "style-alpina": [2120, 770, [800, 1400, 2120]],
   "card-coding-menu-hd": [1263, 710, []],
+  "card-custom-coding": [1000, 562, []],
   "card-idrive-apps": [1400, 788, []],
   "feat-acc-distance": [1400, 532, []],
   "feat-badge": [1400, 724, []],

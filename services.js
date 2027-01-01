@@ -38,6 +38,22 @@ const SERVICES = {
     makes: "BMW",
     menu: true, // its FEATURES are listed and priced individually on the quote page
   },
+  // custom: no set price or checker. It's the "Custom coding" row on the quote page (enquire.html?other=1).
+  "custom-coding": {
+    name: "Custom Coding",
+    short: "Coding for parts you've had fitted, changes to your car's option codes, and single settings that aren't on the Coding Menu.",
+    page: "custom-coding.html",
+    custom: true,
+    icon: "chat",
+    img: "card-custom-coding",
+    does: [ // listed on its card
+      "Retrofit coding", "Option code (FA) changes", "VO coding", "FDL coding", "Coding backups", "FSC status checks",
+    ],
+    checks: [],
+    vehicles: {},
+    makes: "BMW",
+    cta: "Include your VIN and what you'd like done.",
+  },
   "idrive-apps": {
     name: "iDrive Apps",
     short: "Waze on your cluster and HUD, custom HUD and cluster layouts, shift lights, an E85 blend calculator, a virtual dyno and live engine data on your iDrive. The apps are free and open source; we install and set them up.",

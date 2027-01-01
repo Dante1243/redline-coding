@@ -101,7 +101,7 @@ function buildQuote({ services = [], features = [], other = false, where = "" })
   };
   for (const slug of services) {
     const s = SERVICES[slug];
-    if (!s || s.menu) continue;
+    if (!s || s.menu || s.custom) continue;
     lines.push({ name: s.name, price: s.price });
     addOnDiscount(s);
   }
@@ -111,21 +111,21 @@ function buildQuote({ services = [], features = [], other = false, where = "" })
   }
   const m = menuQuote(features);
   if (m.saved) discounts.push({ name: m.deal, amount: m.saved });
-  if (other) lines.push({ name: "Other coding", price: null });
+  if (other) lines.push({ name: "Custom coding", price: null });
 
   const full = sum(lines.map((l) => l.price || 0));
   const saved = sum(discounts.map((d) => d.amount));
   const items = full - saved;
-  // A small mobile job is topped up to the minimum. With "Other coding" ticked the real total isn't known yet.
+  // A small mobile job is topped up to the minimum. With "Custom coding" ticked the real total isn't known yet.
   const topUp = where === "mobile" && lines.length && !other ? Math.max(0, MOBILE_MIN - items) : 0;
   return {
     lines, discounts, full, saved, items, topUp, where, total: items + topUp, count: lines.length, other,
     apps: services.includes("idrive-apps"), appsOnly: services.includes("idrive-apps") && lines.length === 1,
-    noPrice: other && lines.length === 1, // only "Other coding": nothing to add up yet
+    noPrice: other && lines.length === 1, // only "Custom coding": nothing to add up yet
   };
 }
 
-const totalText = (q) => (q.noPrice ? "To be quoted" : `${money(q.total)} AUD${q.other ? " + other coding to quote" : ""}`);
+const totalText = (q) => (q.noPrice ? "To be quoted" : `${money(q.total)} AUD${q.other ? " + custom coding to quote" : ""}`);
 
 // What they pay if the car turns out not to take it
 const payNote = (q) => {
@@ -148,7 +148,7 @@ const minNote = (q) => {
 function getPicks() {
   const p = load("rc-picks") || {};
   return {
-    services: (p.services || []).filter((s) => SERVICES[s] && !SERVICES[s].menu),
+    services: (p.services || []).filter((s) => SERVICES[s] && !SERVICES[s].menu && !SERVICES[s].custom),
     features: (p.features || []).filter((id) => FEATURES.some((f) => f.id === id)),
     other: !!p.other,
   };
@@ -179,6 +179,7 @@ let menuPicked = []; // features ticked on the Coding Menu page
 function quoteHref(slug = pageService) {
   const s = SERVICES[slug];
   if (s && s.menu) return menuPicked.length ? `enquire.html?f=${menuPicked.join(",")}` : "enquire.html";
+  if (s && s.custom) return "enquire.html?other=1";
   return s ? `enquire.html?pick=${slug}` : "enquire.html";
 }
 
@@ -195,7 +196,7 @@ function renderChrome() {
     const svcLinks = Object.entries(SERVICES).map(([slug, s]) => `
       <a href="${s.page}"${slug === pageService ? ' aria-current="page"' : ""}>
         <span class="f-icon" aria-hidden="true">${ICONS[s.icon] || ""}</span>
-        <span>${esc(s.name)}<small>${s.fixed ? "" : "From "}${money(s.price)} · ${esc(s.time)}</small></span>
+        <span>${esc(s.name)}<small>${s.custom ? "Quoted from your VIN" : `${s.fixed ? "" : "From "}${money(s.price)} · ${esc(s.time)}`}</small></span>
       </a>`).join("");
     setHtml(nav, `
       <div class="mstripe" aria-hidden="true"></div>
@@ -311,7 +312,8 @@ function svcCard(s) {
         <li><span>${esc(f.name)}${f.addOn ? `<small>${esc(addOnText(f))}</small>` : ""}</span><b>${money(f.price)}</b></li>`).join("")}
       ${extras.length ? `
         <li><span>+ ${extras.length} quick extras<small>Faster speedo, X View, parking cameras and more</small></span><b>${money(Math.min(...extras.map((f) => f.price)))}</b></li>` : ""}
-    </ul>` : "";
+    </ul>` : s.does ? `
+    <ul class="svc-feats">${s.does.map((d) => `<li><span>${esc(d)}</span></li>`).join("")}</ul>` : "";
   return `
     <a class="svc-card" href="${s.page}">
       ${s.img
@@ -321,10 +323,10 @@ function svcCard(s) {
         <h3>${esc(s.name)}</h3>
         <p>${esc(s.short)}</p>
         ${feats}
-        <p class="svc-meta"><span>${s.fixed ? "" : "From "}<b>${money(s.price)}</b></span><span>${esc(s.time)}</span></p>
+        <p class="svc-meta">${s.custom ? "<span><b>Quoted from your VIN</b></span>" : `<span>${s.fixed ? "" : "From "}<b>${money(s.price)}</b></span><span>${esc(s.time)}</span>`}</p>
         ${s.addOn ? `<p class="svc-deal">Only ${esc(addOnText(s))}</p>` : ""}
         ${s.menu ? `<p class="svc-deal">Features priced ${dealRange()}: ${dealsText()}</p>` : ""}
-        <span class="svc-more">${s.menu ? "See the full menu" : "Details and eligibility"} <span aria-hidden="true">→</span></span>
+        <span class="svc-more">${s.menu ? "See the full menu" : s.custom ? "See what we can do" : "Details and eligibility"} <span aria-hidden="true">→</span></span>
       </div>
     </a>`;
 }
@@ -358,13 +360,7 @@ function renderClosing() {
 function renderServiceCards() {
   const root = $("service-cards");
   if (!root) return;
-  setHtml(root, Object.values(SERVICES).map(svcCard).join("") + `
-    <a class="svc-card svc-card-alt" href="enquire.html?other=1">
-      <div class="f-icon" aria-hidden="true">${ICONS.chat}</div>
-      <div class="svc-alt-text"><h3>Something else?</h3>
-      <p>Looking for another BMW coding feature? Tell us what you're after and we'll let you know if your car can have it.</p></div>
-      <span class="svc-more">Ask us <span aria-hidden="true">→</span></span>
-    </a>`);
+  setHtml(root, Object.values(SERVICES).map(svcCard).join(""));
 }
 
 // Bundle banners for every add-on discount (services or menu features).
@@ -1197,7 +1193,7 @@ function buildQuotePage() {
     history.replaceState(null, "", location.pathname + (tags && "?" + tags) + location.hash);
   }
 
-  const services = Object.entries(SERVICES).filter(([, s]) => !s.menu);
+  const services = Object.entries(SERVICES).filter(([, s]) => !s.menu && !s.custom);
   root.innerHTML = `
     <h3 class="item-group">Services</h3>
     <div class="items">
@@ -1216,7 +1212,7 @@ function buildQuotePage() {
     </div>
     <h3 class="item-group">Something else</h3>
     <div class="items">
-      ${itemRow({ kind: "other", id: "other", name: "Other coding", price: "Quote", sub: "Something not listed, or a question. Type it in the message below", checked: pickOther, icon: "chat" })}
+      ${itemRow({ kind: "other", id: "other", name: "Custom coding", price: "Quote", sub: "Retrofits, option codes, control units, or anything not listed. Tell us in the message below", link: "custom-coding.html", checked: pickOther, icon: "chat" })}
     </div>`;
   wireRows(root);
 
@@ -1285,8 +1281,24 @@ function buildQuotePage() {
     tip.hidden = !(sel.where !== "drop" && sel.services.includes("remote-start") && /\bx\s?[34]\b/i.test(car));
   };
 
+  // The message box asks for what we need to know about the things they've ticked
+  const CHOICES = { cluster: "cluster style", badge: "start-up badge", "idrive-startup": "start-up animation", "default-mode": "driving mode", "start-stop": "start/stop setting (memory or always off)" };
+  const plainMessage = form.message.placeholder;
+  const messageHelp = (sel) => {
+    form.message.placeholder = sel.other ? "What would you like coded? If it's for a part you've had fitted, tell us the part and its part number." : plainMessage;
+    const hint = $("messageHint"); // not on a copy of the page their browser kept from before it was added
+    if (!hint) return;
+    const which = Object.keys(CHOICES).filter((id) => sel.features.includes(id)).map((id) => CHOICES[id]);
+    hint.textContent = [
+      which.length ? `Tell us which ${which.length > 1 ? `${which.slice(0, -1).join(", ")} and ${which.at(-1)}` : which[0]} you'd like.` : "",
+      sel.other ? "If you know the option code, control unit or setting, include it." : "",
+    ].filter(Boolean).join(" ");
+    hint.hidden = !hint.textContent;
+  };
+
   const update = () => {
     const sel = selection();
+    messageHelp(sel);
     const q = buildQuote(sel);
     // show add-on prices as discounted when their partner service is ticked
     const addOns = [...services, ...FEATURES.map((f) => [f.id, f])].filter(([, x]) => x.addOn);
@@ -1330,7 +1342,7 @@ function summaryHtml(q, brief) {
         ${q.topUp ? `<tr><td>Mobile visit minimum (${money(MOBILE_MIN)})</td><td>+${money(q.topUp)}</td></tr>` : ""}
       </tbody>
       <tfoot>
-        <tr class="sum-total"><td>Total${q.other && !q.noPrice ? " <small>+ other coding to quote</small>" : ""}</td><td>${q.noPrice ? "To be quoted" : `${money(q.total)} <small>AUD</small>`}</td></tr>
+        <tr class="sum-total"><td>Total${q.other && !q.noPrice ? " <small>+ custom coding to quote</small>" : ""}</td><td>${q.noPrice ? "To be quoted" : `${money(q.total)} <small>AUD</small>`}</td></tr>
       </tfoot>
     </table>
     <p class="hint">${q.noPrice ? "We'll reply with a price." : "Estimated price. We confirm your final price from your VIN before booking."} ${minNote(q)}${brief ? "" : ` ${payNote(q)}`}</p>`;
@@ -1388,7 +1400,7 @@ async function submitQuote(e, form, selection) {
   const shortList = [
     ...sel.services.map((s) => SERVICES[s].name),
     ...(sel.features.length ? [`${sel.features.length} menu feature${sel.features.length > 1 ? "s" : ""}`] : []),
-    ...(sel.other ? ["other coding"] : []),
+    ...(sel.other ? ["custom coding"] : []),
   ].join(" + ");
 
   const payload = {
@@ -1661,7 +1673,7 @@ function revealOnScroll() {
     }
   }, { rootMargin: "0px 0px -6% 0px" });
   document.querySelectorAll(".svc-card, .features article, .steps li, .price-card, .bundle, .demo, main .card, .cta-card, .faq, .items, " +
-    ".section > .h2, .spotlight, .about-text, .about-shots, .look-wide, .looks-grid .look, .store-block, .shots-2 > figure, .cars, .compare")
+    ".section > .h2, .spotlight, .about-text, .about-shots, .look-wide, .looks-grid .look, .store-block, .shots-2 > figure, .compare")
     .forEach((el) => {
       if (el.getBoundingClientRect().top < innerHeight) return; // already on screen: leave as is
       el.classList.add("reveal");
@@ -1670,60 +1682,130 @@ function revealOnScroll() {
     });
 }
 
-// ---- "Cars we code" page: built from the checkers' vehicle lists, so it always matches them ----
-function renderCars() {
-  if (!$("cars-remote-start")) return;
-  const lists = { "remote-start": REMOTE_START_VEHICLES, "coding-menu": MENU_VEHICLES };
-  const parts = (code) => code.split("/").map((c) => c.trim());
-  const notesOf = (r) => [r.note, r.idrive7 && r.status !== "excluded" && iDriveNote(r.idrive7)].filter(Boolean);
-  // items: [{ html, notes }]. A note every item shares is shown once under the list instead of repeating.
-  const row = (title, items) => {
-    if (!items.length) return "";
-    const shared = items.length > 1 ? items[0].notes.filter((n) => items.every((i) => i.notes.includes(n))) : [];
-    const li = items.map((i) => `<li>${i.html}${i.notes.filter((n) => !shared.includes(n)).map((n) => `<small>${esc(n)}</small>`).join("")}</li>`);
-    return `<div class="car-row"><h3>${esc(title)}</h3><div><ul>${li.join("")}</ul>${shared.map((n) => `<p class="car-note">${esc(n)}</p>`).join("")}</div></div>`;
+// ---- "Cars we code" page: one list by model, built from the checkers' vehicle lists so it always matches them ----
+// Models people look for that the lists don't spell out
+const CAR_TRIMS = {
+  "F40": "118i, 128ti, M135i", "F44": "218i, 220i, M235i", "G29": "20i, 30i, M40i", "F48": "18i, 20i, 25i", "F39": "18i, 20i, M35i",
+  "G30/G31 pre-LCI": "520i, 530i, 540i, M550i", "G11/G12 pre-LCI": "740i, 750i", "F97": "X3 M, X3 M Competition", "F98": "X4 M, X4 M Competition",
+};
+const CAR_ORDER = ["1 Series", "2 Series Gran Coupe", "3 Series", "4 Series", "5 Series", "7 Series", "8 Series", "X1", "X2", "X3", "X4", "X5", "X6", "X7", "Z4",
+  "M2", "M3", "M4", "M5", "M8", "X3 M", "X4 M", "X5 M", "X6 M", "Electric BMWs", "Toyota Supra"];
+const NEXT_MODEL = new Set(["F40", "F44", "G30/G31 LCI", "G11/G12 LCI", "F48", "F39", "G01", "F90 LCI"]); // the long screen came with the next model, not an update
+
+// [{ model, rows: [{ name, code, trims, from, to, remote, coding, apps, notes }] }]
+function carList() {
+  const models = new Map(CAR_ORDER.map((m) => [m, []]));
+  const same = (a, b) => a === b || (!/ /.test(a + b) && a.split("/").some((c) => b.split("/").includes(c)));
+  const add = (model, r, svc) => {
+    const rows = models.get(model) || models.set(model, []).get(model);
+    const old = rows.filter((x) => same(x.code, r.code));
+    for (const x of old) x[svc] = r;
+    if (!old.length) rows.push({ code: r.code, [svc]: r });
   };
-
-  // Cars each service can do (eligible, or "check your VIN" for conditional ones)
-  for (const [svc, list] of Object.entries(lists)) {
-    const html = [];
-    for (const [make, models] of Object.entries(list)) {
-      for (const [model, rows] of Object.entries(models)) {
-        const items = rows.filter((r) => r.status !== "excluded").map((r) => ({
-          html: `${esc(r.label)}${r.trims ? ` <span class="car-trims">${esc(r.trims)}</span>` : ""}` +
-            `${r.status === "conditional" ? ` <span class="car-tag">${r.onCar ? "Checked on the car" : "We check your VIN"}</span>` : ""}` +
-            `${r.cutoff === null ? ` <span class="car-tag car-tag-yes">Any build year</span>` : ""}`,
-          notes: notesOf(r),
-        }));
-        html.push(row(`${make} ${model}`, items));
-      }
-    }
-    setHtml($(`cars-${svc}`), html.join(""));
-  }
-
-  // Cars neither service can do, plus the ones only remote start can't do
-  const allowed = (svc, code) => Object.values(lists[svc]).some((models) => Object.values(models).some((rows) =>
-    rows.some((r) => r.status !== "excluded" && parts(r.code).some((p) => parts(code).includes(p)))));
-  const seen = new Set();
-  const groups = {};
-  for (const [svc, list] of Object.entries(lists)) {
-    for (const [make, models] of Object.entries(list)) {
-      for (const [model, rows] of Object.entries(models)) {
-        for (const r of rows.filter((x) => x.status === "excluded")) {
-          if (parts(r.code).every((p) => seen.has(p))) continue;
-          parts(r.code).forEach((p) => seen.add(p));
-          const other = svc === "remote-start" ? "coding-menu" : "remote-start";
-          const onlyThis = allowed(other, r.code);
-          const name = `${make} ${model}`;
-          (groups[name] = groups[name] || []).push({
-            html: `${esc(r.label)}${onlyThis ? ` <span class="car-tag">${svc === "remote-start" ? "No remote start, Coding Menu OK" : "No Coding Menu"}</span>` : ""}`,
-            notes: r.note ? [r.note] : [],
-          });
-        }
-      }
+  for (const [make, list] of Object.entries(REMOTE_START_VEHICLES)) {
+    for (const [model, rows] of Object.entries(list)) {
+      for (const r of rows) add(r.code === "EV" ? "Electric BMWs" : make === "BMW" ? model : `${make} ${model}`, r, "rs");
     }
   }
-  setHtml($("cars-excluded"), Object.entries(groups).map(([title, items]) => row(title, items)).join(""));
+  for (const [model, rows] of Object.entries(MENU_VEHICLES.BMW)) {
+    for (const r of rows) add(model === "M models" ? r.label.match(/^(?:X\d M|M\d)/)[0] : model, r, "menu");
+  }
+
+  const YES = ["yes", "Yes"], NO = ["no", "No"], VIN = ["check", "VIN check"], SOME = ["check", "Some features"];
+  const year = (ym, back = 0) => { const [y, m] = ym.split("-"); return new Date(y, m - 1 - back).getFullYear(); };
+  return [...models].filter(([, rows]) => rows.length).map(([model, rows]) => {
+    const out = rows.map(({ code, rs, menu }) => {
+      const r = rs || menu, live = (x) => x && x.status !== "excluded";
+      const curve = CURVED_SCREEN[code], i7 = (menu || rs).idrive7, noCode = !live(rs) && !live(menu);
+      // "G20 Sedan" is the sedan, "M5 facelift (F90 LCI)" is the facelift
+      const body = r.label.replace(/\(.*?\)/g, "").replace(/\b[FGA]\d\d\b/g, "").replace(/^\s*(?:X\d M|M\d)\b/, "").replace(/\//g, "").trim();
+      return {
+        code: code === "EV" ? "" : code.replace(/ (pre-)?LCI/, "").replace(/\//g, " / "),
+        name: code === "EV" ? "i4, i5, i7, iX, iX3" : /\(wagon\)/.test(r.label) ? "Touring (wagon)" : /4-door/.test(r.label) ? "Gran Coupe (4-door)" : body ? body[0].toUpperCase() + body.slice(1) : "",
+        trims: rs?.trims || CAR_TRIMS[code] || "",
+        from: r.first ? year(r.first) : 0,
+        to: r.last ? year(r.last) : curve && !noCode ? year(curve.all, 1) : 0,
+        remote: !live(rs) ? NO : rs.onCar ? ["check", "Test on the car"] : code[0] === "A" ? ["check", "Ask us first"] : rs.status === "conditional" ? VIN : YES,
+        coding: !live(menu) ? NO : menu.some || i7 === IDRIVE6_ONLY ? SOME : menu.status === "conditional" ? VIN : YES,
+        apps: !live(menu) || menu.some || i7 === IDRIVE6_ONLY ? NO : i7 ? ["check", "iDrive 7 only"] : menu.status === "conditional" ? VIN : YES,
+        notes: [...new Set([live(rs) ? rs.note : live(menu) ? menu.note || (rs && rs.note) : code === "EV" ? "" : "BMW locked the coding on these.",
+          live(menu) && i7 && iDriveNote(i7)])].filter(Boolean),
+      };
+    });
+    // The versions with the long curved screen, unless that model is already in the list
+    const curved = rows.filter((x) => CURVED_SCREEN[x.code]), locked = out.some((x) => x.coding === NO && x.apps === NO && x.remote === NO);
+    if (curved.length && !locked) {
+      const cs = curved.map((x) => CURVED_SCREEN[x.code]), apps = cs.some((c) => c.apps);
+      out.push({ code: curved.every((x) => NEXT_MODEL.has(x.code)) ? "" : [...new Set(curved.flatMap((x) => x.code.replace(/ .*/, "").split("/")))].join(" / "), name: curved.every((x) => NEXT_MODEL.has(x.code)) ? "Newer model" : "With the curved screen", trims: "", was: [...new Set(out.flatMap((x) => x.trims.split(", ")))].filter(Boolean).join(", "), from: Math.min(...cs.map((c) => year(c.from))), to: 0,
+        remote: NO, coding: NO, apps: apps ? VIN : NO, notes: ["Has one long curved screen (iDrive 8 or newer). BMW locked the coding."] });
+    }
+    return { model, rows: out };
+  });
+}
+
+function renderCars() {
+  const root = $("cars-list");
+  if (!root) return;
+  const list = carList(), slug = (m) => `bmw-${m.toLowerCase().replace(/bmws?|toyota/g, "").trim().replace(/\s+/g, "-")}`.replace("bmw-supra", "toyota-supra");
+  const full = (m) => (/BMW|Toyota/.test(m) ? m : `BMW ${m}`);
+  const cell = ([kind, text], label) => `<td data-label="${label}"><span class="can can-${kind}">${text}</span></td>`;
+  setHtml($("cars-jump"), list.map(({ model }) => `<a href="#${slug(model)}">${esc(model.replace("Toyota ", "").replace("Electric BMWs", "Electric"))}</a>`).join(""));
+  setHtml(root, `
+    <table class="fits">
+      <thead><tr><th scope="col">Model</th><th scope="col"><a href="remote-start.html">Remote start</a></th><th scope="col"><a href="coding-menu.html">Coding</a></th><th scope="col"><a href="idrive-apps.html">iDrive Apps</a></th></tr></thead>
+      ${list.map(({ model, rows }) => {
+        const shared = rows.length > 1 ? rows[0].notes.filter((n) => rows.every((r) => r.notes.includes(n))) : [];
+        return `<tbody id="${slug(model)}" data-model="${esc(full(model))}">
+        <tr class="fits-model"><th colspan="4" scope="rowgroup"><h3>${esc(full(model))}</h3></th></tr>
+        ${rows.map((r) => `<tr data-from="${r.from}" data-to="${r.to}"${r.was ? ` data-trims="${esc(r.was)}"` : ""}>
+          <th scope="row"><b>${esc([r.name, r.code].filter(Boolean).join(" · ") || full(model))}</b>${r.from ? ` <span class="fits-years">${r.to === r.from ? r.from : r.to ? `${r.from}–${r.to}` : `${r.from} on`}</span>` : ""}
+            ${r.trims ? `<small>${esc(r.trims)}</small>` : ""}${r.notes.filter((n) => !shared.includes(n)).map((n) => `<small class="fits-note">${esc(n)}</small>`).join("")}</th>
+          ${cell(r.remote, "Remote start")}${cell(r.coding, "Coding")}${cell(r.apps, "iDrive Apps")}</tr>`).join("")}
+        ${shared.map((n) => `<tr class="fits-shared"><td colspan="4">${esc(n)}</td></tr>`).join("")}</tbody>`;
+      }).join("")}
+    </table>`);
+
+  setHtml($("cars-dash"), dashPictures(false));
+
+  // Search: "330i", "G20", "X5 2020", "3 series wagon"
+  const box = $("carSearch"), none = $("carNone");
+  if (!box) return;
+  const split = (s) => s.toLowerCase().replace(/[xs]drive ?/g, " ").replace(/\b(x\d)m\b/g, "$1 m").replace(/(\d)series/g, "$1 series").split(/[^a-z0-9]+/).filter(Boolean);
+  const groups = [...root.querySelectorAll("tbody")].map((el) => ({ el, model: el.dataset.model.toLowerCase(), rows: [...el.querySelectorAll("tr[data-from]")].map((tr) => {
+    const name = tr.querySelector("b").textContent;
+    return { tr, from: +tr.dataset.from, to: +tr.dataset.to || 9999,
+      words: split(`${el.dataset.model} ${name} ${/^facelift/i.test(name) ? "lci" : ""} ${tr.dataset.trims || ""} ${[...tr.querySelectorAll("th small:not(.fits-note)")].map((s) => s.textContent).join(" ")}`) };
+  }) }));
+  const tip = $("carTip");
+  const filter = () => {
+    const said = split(box.value);
+    const years = said.filter((w) => /^20[12]\d$/.test(w)).map(Number), words = said.filter((w) => !/^20[12]\d$/.test(w));
+    // Diesels and plug-in hybrids ("320d", "330e", "X5 30d") aren't written in the list, but the number gives the model
+    const fuel = (w) => /^m?[13-8]?\d\d(d|e)$/.test(w);
+    const other = (w, model) => (fuel(w) || w === "318i") && (/^m?\d{3}/.test(w) ? model.startsWith(`bmw ${w.match(/\d/)[0]} series`) : /^bmw x\d$/.test(model));
+    const exact = (r, g) => words.every((w) => r.words.includes(w) || other(w, g.model));
+    const starts = (r) => words.every((w) => r.words.some((x) => x.startsWith(w)));
+    tip.textContent = [words.some(fuel) ? "Remote start is for petrol cars only, so a diesel or plug-in hybrid can't have it." : "",
+      years.some((y) => y > 2020) ? "If yours was built in March 2021 or later, we check the VIN before we say yes." : ""].filter(Boolean).join(" ");
+    tip.hidden = !tip.textContent;
+    const inYear = (r) => years.every((y) => !r.from || (y >= r.from && y <= r.to));
+    const all = groups.flatMap((g) => g.rows.map((r) => [r, g]));
+    const match = all.some(([r, g]) => exact(r, g)) ? exact : starts;
+    let shown = 0;
+    for (const g of groups) {
+      let any = 0;
+      for (const r of g.rows) { const ok = match(r, g) && inYear(r); r.tr.hidden = !ok; any += ok; }
+      g.el.hidden = !any;
+      shown += any;
+    }
+    none.hidden = shown > 0;
+    root.hidden = !shown;
+    if (!shown) tip.hidden = true;
+    $("cars-jump").hidden = said.length > 0;
+  };
+  box.addEventListener("input", filter);
+  box.form.addEventListener("submit", (e) => { e.preventDefault(); box.blur(); });
+  if (box.value) filter(); // the browser put their search back after Back or a reload
 }
 
 // FAQ answers slide open and closed like the menu rows (native <details>, height animated here)
